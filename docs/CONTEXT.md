@@ -122,6 +122,9 @@ desmontagem.
 e aparência do campo Android. O estado original do componente continua ISO;
 o bridge sincroniza as duas formas ao montar. No modo editável, o usuário
 digita a data e confirma ao sair do campo; um toque longo abre o calendário.
+`Card` e `CardProps` criam uma superfície nativa de um filho, com padding,
+dimensões, fundo, borda e elevação; o renderer aplica o tema novamente quando
+ele muda.
 No Android, a cor de fundo reativa do botão é observada enquanto montado;
 `ImageProps` controla tamanho e preservação de proporção. O inventário integral
 das props desktop e os testes visuais dos adaptadores ainda são pendentes.

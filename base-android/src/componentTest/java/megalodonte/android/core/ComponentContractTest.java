@@ -149,6 +149,13 @@ public final class ComponentContractTest {
                         && "30/11/2026".equals(dateProps.getFormatter().format(selectedDate.get()))
                         && dateProps.getPadding()[0] == 8,
                 "DatePicker props must retain formatting, value and native dimensions");
+        megalodonte.props.CardProps cardProps = new megalodonte.props.CardProps()
+                .fillWidth().height(80).bgColor("#FFFFFF").borderRadius(12).paddingAll(8);
+        megalodonte.components.Card card = new megalodonte.components.Card(new Text("Card"), cardProps);
+        require(cardProps instanceof megalodonte.contracts.CardPropsContract<?>
+                        && card.props() == cardProps && card.children().size() == 1
+                        && cardProps.hasFillWidth() && cardProps.hasFixedHeight(),
+                "Native Card must retain its shared props and one child");
 
         int[] keyboardCalls = {0};
         int[] defaultCalls = {0};

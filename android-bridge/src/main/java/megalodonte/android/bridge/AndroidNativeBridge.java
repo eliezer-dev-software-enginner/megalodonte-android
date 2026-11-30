@@ -63,6 +63,7 @@ import megalodonte.components.ProgressBar;
 import megalodonte.components.Scroll;
 import megalodonte.components.Select;
 import megalodonte.components.DatePicker;
+import megalodonte.components.Card;
 import megalodonte.components.Image;
 import megalodonte.components.MenuBar;
 import megalodonte.props.ButtonProps;
@@ -70,6 +71,7 @@ import megalodonte.props.InputProps;
 import megalodonte.props.ContainerProps;
 import megalodonte.props.SelectProps;
 import megalodonte.props.DatePickerProps;
+import megalodonte.props.CardProps;
 import megalodonte.v2.Show;
 import megalodonte.v2.ForEach;
 import megalodonte.base.state.State;
@@ -263,6 +265,17 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = createSelect(select, cleanup);
         } else if (component instanceof DatePicker datePicker) {
             view = createDatePicker(datePicker, cleanup);
+        } else if (component instanceof Card card) {
+            FrameLayout surface = new FrameLayout(host.getContext());
+            styleCard(surface, card.props(), ThemeManager.theme());
+            surface.addView(create(card.content()), new FrameLayout.LayoutParams(-1,
+                card.props().hasFillHeight() ? -1 : -2));
+            surface.setLayoutParams(new ViewGroup.LayoutParams(
+                card.props().hasFillWidth() ? -1
+                    : card.props().hasFixedWidth() ? dp(card.props().getWidth()) : -2,
+                card.props().hasFillHeight() ? -1
+                    : card.props().hasFixedHeight() ? dp(card.props().getHeight()) : -2));
+            view = surface;
         } else if (component instanceof Image image) {
             JSONObject props = new JSONObject();
             try {
@@ -578,6 +591,10 @@ public final class AndroidNativeBridge implements NativeBridge {
                 styleDatePicker(field, datePicker.props, theme);
                 return;
             }
+            if (component instanceof Card card) {
+                styleCard(view, card.props(), theme);
+                return;
+            }
             if (view instanceof TextView nativeText) {
                 if (component instanceof Button button) {
                     styleButton((android.widget.Button) view, button.props(), theme);
@@ -886,6 +903,25 @@ public final class AndroidNativeBridge implements NativeBridge {
                 ? theme.colors().border() : props.getBorderColor()));
             field.setBackground(background);
         }
+    }
+
+    private void styleCard(View surface, CardProps props, ThemeInterface theme) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color(props.getBgColor() == null
+            ? theme.colors().surface() : props.getBgColor()));
+        background.setCornerRadius(dp(props.getBorderRadius() > 0
+            ? props.getBorderRadius() : theme.border().radiusMd()));
+        if (props.getBorderWidth() > 0)
+            background.setStroke(dp(props.getBorderWidth()), color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()));
+        surface.setBackground(background);
+        surface.setElevation(dp(4));
+        int[] padding = props.getPadding();
+        int fallback = theme.padding().xs();
+        surface.setPadding(padding[3] < 0 ? fallback : dp(padding[3]),
+            padding[0] < 0 ? fallback : dp(padding[0]),
+            padding[1] < 0 ? fallback : dp(padding[1]),
+            padding[2] < 0 ? fallback : dp(padding[2]));
     }
 
     private void styleInput(EditText field,

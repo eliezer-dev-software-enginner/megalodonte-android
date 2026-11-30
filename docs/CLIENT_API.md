@@ -243,6 +243,7 @@ ordem em inglês.
 | `Switch` | Mesmo FQN/construtor desktop; `State<Boolean>`, descrição acessível e binding bidirecional Material |
 | `Select` / `SelectProps` | Seleção por `State<String>`; `searchable()`, limites de tamanho e aparência nativa |
 | `DatePicker` / `DatePickerProps` | Estado ISO com formatação, locale, edição e `State<LocalDate>` opcional; toque longo abre o calendário quando editável |
+| `Card` / `CardProps` | Um filho, fundo e borda do tema, padding, tamanho e elevação nativa |
 
 Os nomes/imports preservam a experiência clássica nesse subconjunto. As classes
 Android substituem as implementações JavaFX e não devem ser combinadas com os
