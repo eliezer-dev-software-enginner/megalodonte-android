@@ -133,8 +133,9 @@ final class AndroidJsoncControl extends Component {
     private View image(Context context, List<Runnable> cleanup) {
         ImageView image = new ImageView(context);
         image.setContentDescription(props.optString("description", "Image"));
-        image.setAdjustViewBounds(true);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setAdjustViewBounds(props.optBoolean("preserveRatio", true));
+        image.setScaleType(props.optBoolean("preserveRatio", true)
+                ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.FIT_XY);
         image.setLayoutParams(new ViewGroup.LayoutParams(dp(context, props.optInt("width", 160)),
                 dp(context, props.optInt("height", 120))));
         if (data == null) setImage(image, props.optString("source", ""));

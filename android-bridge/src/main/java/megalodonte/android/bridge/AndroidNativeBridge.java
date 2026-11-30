@@ -55,6 +55,7 @@ import megalodonte.props.InputProps;
 import megalodonte.v2.Show;
 import megalodonte.v2.ForEach;
 import megalodonte.base.state.State;
+import megalodonte.base.state.Subscription;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import megalodonte.base.scale.ScaleProvider;
@@ -95,6 +96,19 @@ public final class AndroidNativeBridge implements NativeBridge {
         if (Looper.myLooper() != Looper.getMainLooper())
             throw new IllegalStateException("The bridge must run on the Android UI thread");
     }
+    private void styleText(TextView view, Text text, ThemeInterface theme) {
+        Integer size = text.props().getFontSizeState() == null
+                ? text.props().getFontSize() : text.props().getFontSizeState().get();
+        view.setTextSize(size == null ? theme.typography().body() : ScaleProvider.scale(size));
+        String textColor = text.props().getTextColorState() == null
+                ? text.props().getTextColor() : text.props().getTextColorState().get();
+        view.setTextColor(color(textColor == null ? theme.colors().textPrimary() : textColor));
+        String weight = text.props().getFontWeightState() == null
+                ? text.props().getFontWeight() : text.props().getFontWeightState().get();
+        String family = text.props().getFontFamily() == null ? theme.typography().fontFamily() : text.props().getFontFamily();
+        Typeface typeface = family == null || family.isBlank() ? Typeface.DEFAULT : Typeface.create(family, Typeface.NORMAL);
+        view.setTypeface(typeface, "bold".equalsIgnoreCase(weight) ? Typeface.BOLD : Typeface.NORMAL);
+    }
     @Override public void mount(Component root, Consumer<Event> events) {
         checkThread();
         close();
@@ -108,16 +122,38 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = AndroidMenuBar.create(host.getContext(), menuBar);
         } else if (component instanceof Text text) {
             TextView nativeText = new TextView(host.getContext());
-            ThemeInterface theme = ThemeManager.getTheme();
             nativeText.setText(text.value());
-            nativeText.setTextSize(text.props().getFontSize() == null ? theme.typography().body() : ScaleProvider.scale(text.props().getFontSize()));
-            nativeText.setTextColor(color(theme.colors().textPrimary()));
+            styleText(nativeText, text, ThemeManager.getTheme());
+            Runnable restyle = () -> {
+                if (Looper.myLooper() == Looper.getMainLooper()) styleText(nativeText, text, ThemeManager.getTheme());
+                else nativeText.post(() -> styleText(nativeText, text, ThemeManager.getTheme()));
+            };
+            if (text.props().getFontSizeState() != null) {
+                Subscription sizeSubscription = text.props().getFontSizeState().observe(size -> restyle.run());
+                cleanup.add(sizeSubscription::close);
+            }
+            if (text.props().getTextColorState() != null) {
+                Subscription colorSubscription = text.props().getTextColorState().observe(value -> restyle.run());
+                cleanup.add(colorSubscription::close);
+            }
+            if (text.props().getFontWeightState() != null) {
+                Subscription weightSubscription = text.props().getFontWeightState().observe(value -> restyle.run());
+                cleanup.add(weightSubscription::close);
+            }
             nativeText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             view = nativeText;
         } else if (component instanceof Button button) {
             android.widget.Button nativeButton = new android.widget.Button(host.getContext());
             nativeButton.setText(button.label());
             styleButton(nativeButton, button.props(), ThemeManager.theme());
+            if (button.props().getBgColorState() != null) {
+                Subscription backgroundSubscription = button.props().getBgColorState().observe(value -> {
+                    Runnable update = () -> styleButton(nativeButton, button.props(), ThemeManager.theme());
+                    if (Looper.myLooper() == Looper.getMainLooper()) update.run();
+                    else nativeButton.post(update);
+                });
+                cleanup.add(backgroundSubscription::close);
+            }
             nativeButton.setLayoutParams(new ViewGroup.LayoutParams(button.props().isFillWidth() ? -1 : -2,
                     button.props().getHeight() < 0 ? -2 : dp(button.props().getHeight())));
             nativeButton.setOnClickListener(v -> {
@@ -143,6 +179,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 props.put("description", image.description);
                 props.put("width", image.width);
                 props.put("height", image.height);
+                props.put("preserveRatio", image.props.isPreserveRatio());
             } catch (org.json.JSONException error) {
                 throw new IllegalStateException("Could not configure image", error);
             }
@@ -242,6 +279,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = field;
         } else if (component instanceof LinearComponent container) {
             LinearLayout layout = new LinearLayout(host.getContext());
+            if (container.props().getOnClick() != null)
+                layout.setOnClickListener(v -> container.props().getOnClick().run());
             layout.setOrientation(component instanceof Row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
             layout.setGravity((container.props().isCenterVertical() ? Gravity.CENTER_VERTICAL : Gravity.TOP)
                 | (container.props().isCenterHorizontal() ? Gravity.CENTER_HORIZONTAL : Gravity.START));
@@ -400,17 +439,17 @@ public final class AndroidNativeBridge implements NativeBridge {
                 if (component instanceof Button button) {
                     styleButton((android.widget.Button) view, button.props(), theme);
                 } else if (component instanceof Text text) {
-                    nativeText.setTextColor(color(theme.colors().textPrimary()));
-                    nativeText.setTextSize(text.props().getFontSize() == null
-                        ? theme.typography().body() : ScaleProvider.scale(text.props().getFontSize()));
+                    styleText(nativeText, text, theme);
                 } else if (component instanceof Checkbox checkbox) {
                     nativeText.setTextColor(color(theme.colors().textPrimary()));
                     nativeText.setTextSize(checkbox.props.getFontSize() == null ? theme.typography().body() : ScaleProvider.scale(checkbox.props.getFontSize()));
                     ((CheckBox) view).setButtonTintList(ColorStateList.valueOf(color(theme.colors().primary())));
                 }
-                if (theme.typography().fontFamily() != null)
-                    nativeText.setTypeface(Typeface.create(theme.typography().fontFamily(), Typeface.NORMAL));
-                else nativeText.setTypeface(Typeface.DEFAULT);
+                if (!(component instanceof Text)) {
+                    if (theme.typography().fontFamily() != null)
+                        nativeText.setTypeface(Typeface.create(theme.typography().fontFamily(), Typeface.NORMAL));
+                    else nativeText.setTypeface(Typeface.DEFAULT);
+                }
             } else if (component instanceof MenuBar menuBar && view instanceof Toolbar toolbar)
                 AndroidMenuBar.applyStyle(toolbar, menuBar, theme);
             else if (component instanceof LinearComponent layout)

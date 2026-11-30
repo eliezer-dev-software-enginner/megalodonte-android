@@ -1,5 +1,5 @@
 package megalodonte.props;
-public class InputProps extends TextProps {
+public class InputProps extends TextProps implements megalodonte.contracts.InputPropsContract<InputProps> {
     public enum Variant { PLAIN, FILLED, OUTLINED }
     public enum ImeAction { DEFAULT, DONE, NEXT, PREVIOUS, GO, SEARCH, SEND }
 
@@ -19,6 +19,7 @@ public class InputProps extends TextProps {
     public InputProps editable(boolean value) { editable = value; return this; }
     public InputProps disable() { disabled = true; return this; }
     public InputProps width(int value) { if (value <= 0) throw new IllegalArgumentException("Input width must be positive"); width = value; return this; }
+    public InputProps fillWidth() { width = -1; return this; }
     public InputProps height(int value) { if (value <= 0) throw new IllegalArgumentException("Input height must be positive"); height = value; return this; }
     @Override public InputProps fontSize(int value) { super.fontSize(value); return this; }
     public String getPlaceholder() { return placeholder; }

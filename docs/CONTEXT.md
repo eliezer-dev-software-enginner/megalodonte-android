@@ -84,3 +84,24 @@ Android 15/API 35, rotação e layouts avançados ainda precisam de validação 
 
 Ler `AI_RULES.md`, `CONTEXT.md`, `DECISIONS.md`, `TODO.md`, `PROMPT.md` e o README
 no início de uma sessão. O status de validação fica em `TODO.md`.
+# Contratos iniciais de props entre Android e desktop (2026-11-30)
+
+`TextPropsContract<P>` no núcleo define tamanho, peso e cor do texto, família
+da fonte e as sobrecargas reativas. `TextComponentProps` desktop implementa o
+contrato. `TextProps` Android também o implementa; o bridge observa os estados
+enquanto a `TextView` está montada e encerra as assinaturas na desmontagem.
+Valores nulos de estado usam o tema. Uma chamada estática posterior substitui
+o vínculo reativo correspondente no Android.
+
+Contratos iniciais de botão, imagem e input também foram adicionados ao núcleo.
+Contratos de layout, Row, Column e Container cobrem as operações comuns de
+espaçamento, tamanho, alinhamento e clique; o bridge Android chama `onClick`
+quando a view do layout recebe um toque.
+No Android, a cor de fundo reativa do botão é observada enquanto montado;
+`ImageProps` controla tamanho e preservação de proporção. O inventário integral
+das props desktop e os testes visuais dos adaptadores ainda são pendentes.
+O core e os componentes desktop passaram em `test publishToMavenLocal`. Os testes
+de contrato Android, a compilação da bridge e a compilação do app consumidor
+passaram com Gradle 9.2. O wrapper Android 8.13 não inicia com o JDK `25-ea`
+disponível neste ambiente. Ainda faltam testes instrumentados dos novos efeitos
+visuais, mudanças reativas e descarte no renderer Android.

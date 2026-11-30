@@ -7,6 +7,13 @@ import megalodonte.components.Text;
 import megalodonte.components.Switch;
 import megalodonte.components.inputs.Input;
 import megalodonte.props.InputProps;
+import megalodonte.props.ButtonProps;
+import megalodonte.props.ImageProps;
+import megalodonte.props.RowProps;
+import megalodonte.props.ColumnProps;
+import megalodonte.props.ContainerProps;
+import megalodonte.props.TextProps;
+import megalodonte.base.state.State;
 
 /** Component-level contracts; runs without Android or a test framework. */
 public final class ComponentContractTest {
@@ -33,6 +40,50 @@ public final class ComponentContractTest {
         Text replacement = new Text("Substituto");
         seeded.setCurrent(replacement);
         require(seeded.current() == replacement, "setCurrent must replace the component");
+
+        State<Integer> size = State.of(18);
+        TextProps textProps = new TextProps().fontSize(size);
+        require(textProps.getFontSizeState() == size, "Text must expose reactive font size");
+        size.set(24);
+        require(textProps.getFontSizeState().get() == 24, "Text must retain the live font size state");
+        textProps.fontSize(16);
+        require(textProps.getFontSizeState() == null && textProps.getFontSize() == 16,
+                "A static font size must replace the reactive binding");
+        State<String> color = State.of("#112233");
+        State<String> weight = State.of("bold");
+        textProps.textColor(color).fontWeight(weight).fontFamily("sans-serif");
+        require(textProps instanceof megalodonte.contracts.TextPropsContract<?>,
+                "Android text props must implement the shared contract");
+        require(textProps.getTextColorState() == color && textProps.getFontWeightState() == weight,
+                "Reactive text style states must remain observable");
+        require("sans-serif".equals(textProps.getFontFamily()), "Font family must remain available to the renderer");
+
+        State<String> buttonBackground = State.of("#123456");
+        ButtonProps buttonProps = new ButtonProps().bgColor(buttonBackground).outlined();
+        require(buttonProps instanceof megalodonte.contracts.ButtonPropsContract<?>,
+                "Android button props must implement the shared contract");
+        require(buttonProps.getBgColorState() == buttonBackground,
+                "Button background must retain the reactive state");
+
+        ImageProps imageProps = new ImageProps().size(48).preserveRatio(false);
+        require(imageProps instanceof megalodonte.contracts.ImagePropsContract<?>,
+                "Android image props must implement the shared contract");
+        require(imageProps.getWidth() == 48 && imageProps.getHeight() == 48 && !imageProps.isPreserveRatio(),
+                "Image sizing and aspect behavior must be available to the renderer");
+
+        int[] layoutClicks = {0};
+        RowProps rowProps = new RowProps().spacingOf(8).paddingAll(4)
+                .centerHorizontally().onClick(() -> layoutClicks[0]++);
+        require(rowProps instanceof megalodonte.contracts.RowPropsContract<?>,
+                "Row props must implement the shared contract");
+        require(rowProps.getSpacing() == 8 && rowProps.getPadding() == 4,
+                "Row spacing and padding must be retained");
+        rowProps.getOnClick().run();
+        require(layoutClicks[0] == 1, "Layout callback must be retained");
+        require(new ColumnProps() instanceof megalodonte.contracts.ColumnPropsContract<?>,
+                "Column props must implement the shared contract");
+        require(new ContainerProps() instanceof megalodonte.contracts.ContainerPropsContract<?>,
+                "Container props must implement the shared contract");
 
         InputProps inputProps = new InputProps()
                 .label("Username")

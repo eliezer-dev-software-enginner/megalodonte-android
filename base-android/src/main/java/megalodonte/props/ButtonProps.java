@@ -6,12 +6,12 @@ import megalodonte.common_platform.ButtonSize;
 import megalodonte.common_platform.ButtonStyle;
 import megalodonte.common_platform.ButtonVariant;
 
-public class ButtonProps {
+public class ButtonProps implements megalodonte.contracts.ButtonPropsContract<ButtonProps> {
     private Integer fontSize;
     private boolean fillWidth;
     private int height = -2;
 
-    private State<String> bgColorState;
+    private megalodonte.base.state.ReadableState<String> bgColorState;
 
     private static final int UNSET = -1;
 
@@ -54,7 +54,9 @@ public class ButtonProps {
     public ButtonProps large()  { size = ButtonSize.LARGE; return this; }
 
     public ButtonProps bgColor(String c) { bgColor = c; return this; }
-    public ButtonProps bgColorState(State<String> c) { bgColorState = c; return this; }
+    public ButtonProps bgColor(megalodonte.base.state.ReadableState<String> c) { bgColorState = java.util.Objects.requireNonNull(c); return this; }
+    public ButtonProps bgColorState(State<String> c) { return bgColor(c); }
+    public megalodonte.base.state.ReadableState<String> getBgColorState() { return bgColorState; }
     public ButtonProps textColor(String c) { textColor = c; return this; }
     public ButtonProps borderColor(String c) { borderColor = c; return this; }
     public ButtonProps borderWidth(int w) { borderWidth = w; return this; }
@@ -81,6 +83,7 @@ public class ButtonProps {
     }
 
     public String resolveAccentColor(ThemeInterface theme) {
+        if (bgColorState != null && bgColorState.get() != null) return bgColorState.get();
         if (bgColor != null) return bgColor;
         return switch (variant) {
             case SECONDARY -> theme.colors().secondary();

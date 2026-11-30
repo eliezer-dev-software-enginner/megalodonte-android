@@ -30,6 +30,13 @@
 - [x] Unificar os contratos básicos de `Component`, `Ref` e `ScreenComponent`
   entre Desktop e Android (2026-11-18).
 - [ ] Unificar contratos de props e eventos por método.
+- [x] Criar `TextPropsContract` neutro no núcleo e implementar os métodos de texto no Android (2026-11-30).
+- [ ] Ampliar contratos de botão, imagem e input e criar contratos para layout e demais props após inventário completo de tipos e semântica.
+- [x] Criar contratos iniciais para botão, imagem e input, com implementações Android e desktop (2026-11-30).
+- [x] Criar contratos iniciais de layout, Row, Column e Container, incluindo onClick em layout Android (2026-11-30).
+- [x] Aceitar `TextProps.fontSize(State<Integer>)` e `fontSize(ReadableState<Integer>)` no Android, com atualização da TextView e descarte da assinatura na desmontagem (2026-11-30).
+- [x] Portar as sobrecargas reativas de tamanho, peso e cor de `TextProps` para Android (2026-11-30).
+- [ ] Testar no renderer Android as mudanças reativas de texto e botão, o descarte de assinaturas, estilos de imagem e eventos de layout.
 - [x] Compartilhar contratos iniciais de condição e lista entre desktop e Android (`ConditionalContent` e `ForEachState`, 2026-11-18).
 - [ ] Espalhar os contratos neutros já iniciados por props, router e demais bibliotecas, criando artefatos Android separados quando a fronteira estabilizar.
 - [ ] Router Android/Navigator neutro com back stack e restauração.
