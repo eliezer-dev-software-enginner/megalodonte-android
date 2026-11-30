@@ -140,6 +140,15 @@ public final class ComponentContractTest {
         megalodonte.components.Select select = new megalodonte.components.Select(
                 State.of("One"), java.util.List.of("One", "Two"), selectProps);
         require(select.props == selectProps, "Select must retain its native appearance props");
+        State<java.time.LocalDate> selectedDate = State.of(java.time.LocalDate.of(2026, 11, 30));
+        megalodonte.props.DatePickerProps dateProps = new megalodonte.props.DatePickerProps()
+                .pattern("dd/MM/yyyy", java.util.Locale.forLanguageTag("pt-BR"))
+                .value(selectedDate).editable(true).paddingAll(8).width(180);
+        require(dateProps instanceof megalodonte.contracts.DatePickerPropsContract<?>
+                        && dateProps.getValueState() == selectedDate
+                        && "30/11/2026".equals(dateProps.getFormatter().format(selectedDate.get()))
+                        && dateProps.getPadding()[0] == 8,
+                "DatePicker props must retain formatting, value and native dimensions");
 
         int[] keyboardCalls = {0};
         int[] defaultCalls = {0};

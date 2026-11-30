@@ -118,6 +118,10 @@ spinner por um `AutoCompleteTextView`, mantendo o valor escolhido no `State`;
 a digitação de filtro não confirma uma escolha. Os dois modos aplicam dimensões,
 borda, padding e estilo de texto, com assinaturas reativas descartadas na
 desmontagem.
+`DatePickerProps` configura formato, locale, edição, `State<LocalDate>` opcional
+e aparência do campo Android. O estado original do componente continua ISO;
+o bridge sincroniza as duas formas ao montar. No modo editável, o usuário
+digita a data e confirma ao sair do campo; um toque longo abre o calendário.
 No Android, a cor de fundo reativa do botão é observada enquanto montado;
 `ImageProps` controla tamanho e preservação de proporção. O inventário integral
 das props desktop e os testes visuais dos adaptadores ainda são pendentes.

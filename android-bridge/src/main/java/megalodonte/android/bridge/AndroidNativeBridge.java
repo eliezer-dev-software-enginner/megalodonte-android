@@ -19,6 +19,9 @@ import android.widget.Spinner;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.AdapterView;
+import android.app.DatePickerDialog;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import android.text.TextWatcher;
 import android.text.Editable;
 import android.text.InputType;
@@ -66,6 +69,7 @@ import megalodonte.props.ButtonProps;
 import megalodonte.props.InputProps;
 import megalodonte.props.ContainerProps;
 import megalodonte.props.SelectProps;
+import megalodonte.props.DatePickerProps;
 import megalodonte.v2.Show;
 import megalodonte.v2.ForEach;
 import megalodonte.base.state.State;
@@ -258,9 +262,7 @@ public final class AndroidNativeBridge implements NativeBridge {
         } else if (component instanceof Select select) {
             view = createSelect(select, cleanup);
         } else if (component instanceof DatePicker datePicker) {
-            view = new AndroidJsoncControl("DatePicker", new JSONObject(),
-                    null, datePicker.state, null, null, null, null, null)
-                    .create(host.getContext(), cleanup);
+            view = createDatePicker(datePicker, cleanup);
         } else if (component instanceof Image image) {
             JSONObject props = new JSONObject();
             try {
@@ -572,6 +574,10 @@ public final class AndroidNativeBridge implements NativeBridge {
                     styleTextView(label, select.props, theme);
                 return;
             }
+            if (component instanceof DatePicker datePicker && view instanceof EditText field) {
+                styleDatePicker(field, datePicker.props, theme);
+                return;
+            }
             if (view instanceof TextView nativeText) {
                 if (component instanceof Button button) {
                     styleButton((android.widget.Button) view, button.props(), theme);
@@ -777,6 +783,108 @@ public final class AndroidNativeBridge implements NativeBridge {
             background.setStroke(dp(strokeWidth), color(props.getBorderColor() == null
                 ? theme.colors().border() : props.getBorderColor()));
             view.setBackground(background);
+        }
+    }
+
+    private View createDatePicker(DatePicker component, List<Runnable> cleanup) {
+        DatePickerProps props = component.props;
+        EditText field = new EditText(host.getContext());
+        field.setFocusable(props.isEditable());
+        field.setFocusableInTouchMode(props.isEditable());
+        field.setSingleLine(true);
+        field.setHint(props.getPlaceholder());
+        DateTimeFormatter formatter = props.getFormatter() == null
+            ? DateTimeFormatter.ISO_LOCAL_DATE : props.getFormatter();
+        Runnable updateText = () -> {
+            String iso = component.state.get();
+            String shown = iso == null ? "" : iso;
+            if (!shown.isBlank()) {
+                try { shown = LocalDate.parse(shown).format(formatter); }
+                catch (RuntimeException ignored) { }
+            }
+            if (!field.getText().toString().equals(shown)) field.setText(shown);
+        };
+        if (props.getValueState() != null && props.getValueState().get() != null)
+            component.state.set(props.getValueState().get().toString());
+        Subscription valueSubscription = component.state.observe(iso -> {
+            updateText.run();
+            if (props.getValueState() != null && iso != null && !iso.isBlank()) {
+                try {
+                    LocalDate date = LocalDate.parse(iso);
+                    if (!date.equals(props.getValueState().get())) props.getValueState().set(date);
+                } catch (RuntimeException ignored) { }
+            }
+        });
+        cleanup.add(valueSubscription::close);
+        if (props.getValueState() != null) {
+            Subscription dateSubscription = props.getValueState().observe(date -> {
+                String iso = date == null ? "" : date.toString();
+                if (!iso.equals(component.state.get())) component.state.set(iso);
+            });
+            cleanup.add(dateSubscription::close);
+        }
+        Runnable openPicker = () -> {
+            LocalDate initial;
+            try { initial = LocalDate.parse(component.state.get()); }
+            catch (RuntimeException error) { initial = LocalDate.now(); }
+            new DatePickerDialog(host.getContext(), (picker, year, month, day) ->
+                component.state.set(LocalDate.of(year, month + 1, day).toString()),
+                initial.getYear(), initial.getMonthValue() - 1, initial.getDayOfMonth()).show();
+        };
+        if (props.isEditable()) {
+            field.setOnLongClickListener(ignored -> { openPicker.run(); return true; });
+            field.setOnFocusChangeListener((ignored, focused) -> {
+                if (focused) return;
+                try {
+                    String iso = LocalDate.parse(field.getText().toString(), formatter).toString();
+                    if (!iso.equals(component.state.get())) component.state.set(iso);
+                } catch (RuntimeException error) { updateText.run(); }
+            });
+        } else field.setOnClickListener(ignored -> openPicker.run());
+        cleanup.add(() -> {
+            field.setOnClickListener(null);
+            field.setOnLongClickListener(null);
+            field.setOnFocusChangeListener(null);
+        });
+        styleDatePicker(field, props, ThemeManager.theme());
+        return field;
+    }
+
+    private void styleDatePicker(EditText field, DatePickerProps props, ThemeInterface theme) {
+        field.setHint(props.getPlaceholder());
+        field.setTextSize(props.getFontSize() > 0
+            ? ScaleProvider.scale(props.getFontSize()) : theme.typography().body());
+        String themedColor = switch (props.getTone()) {
+            case PRIMARY -> theme.colors().textPrimary();
+            case SECONDARY, DISABLED -> theme.colors().textSecondary();
+            case INVERTED -> theme.colors().background();
+        };
+        field.setTextColor(color(props.getColor() == null ? themedColor : props.getColor()));
+        field.setHintTextColor(color(theme.colors().placeholder()));
+        if (props.getWidth() > 0 || props.getHeight() > 0) {
+            ViewGroup.LayoutParams params = field.getLayoutParams();
+            if (params == null) params = new ViewGroup.LayoutParams(-2, -2);
+            if (props.getWidth() > 0) params.width = dp(props.getWidth());
+            if (props.getHeight() > 0) params.height = dp(props.getHeight());
+            field.setLayoutParams(params);
+        }
+        int[] padding = props.getPadding();
+        if (padding[0] >= 0 || padding[1] >= 0 || padding[2] >= 0 || padding[3] >= 0)
+            field.setPadding(padding[3] < 0 ? field.getPaddingLeft() : dp(padding[3]),
+                padding[0] < 0 ? field.getPaddingTop() : dp(padding[0]),
+                padding[1] < 0 ? field.getPaddingRight() : dp(padding[1]),
+                padding[2] < 0 ? field.getPaddingBottom() : dp(padding[2]));
+        if (props.getBgColor() != null || props.getBorderColor() != null
+                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0) {
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(color(props.getBgColor() == null
+                ? theme.colors().surface() : props.getBgColor()));
+            background.setCornerRadius(dp(props.getBorderRadius() > 0
+                ? props.getBorderRadius() : theme.border().radiusMd()));
+            int strokeWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
+            background.setStroke(dp(strokeWidth), color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()));
+            field.setBackground(background);
         }
     }
 

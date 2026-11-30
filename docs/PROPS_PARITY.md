@@ -13,7 +13,7 @@ um método vazio não representa paridade.
 | InputProps | Cor, borda, padding, limites de tamanho, tom e texto reativo aplicados | Testar campos simples e Material, incluindo multiline, no dispositivo |
 | LayoutProps / RowProps / ColumnProps / ContainerProps | Tamanho, limites, alinhamento, clique e fundos aplicados | Testar medição, imagem de fundo e mudanças de tema no dispositivo |
 | CheckboxProps | Estilo de texto herdado e aplicado | Testar estados reativos e ciclo de vida no dispositivo |
-| DatePickerProps | Componente básico existe, sem props tipadas | Portar formatação, locale, edição, dimensões e estilo ao picker nativo |
+| DatePickerProps | Formatação, locale, edição, dimensões, borda e padding aplicados ao campo Android; `State<LocalDate>` sincroniza com o estado ISO | Testar digitação, diálogo, locale e ciclo de vida no dispositivo |
 | SelectProps | Controle tipado com busca nativa, dimensões, borda, padding, tom e texto reativo | Testar filtro, popup e estados no dispositivo; seleção de objetos tipados ainda não portada |
 | CanvaProps / CardProps / FlowRowProps / GridFlowProps | Componentes e props ausentes | Criar componentes nativos e aplicar props de layout e aparência |
 | SimpleTableProps | Tabela JSONC experimental, sem componente/props Java equivalente | Definir modelo e portar aparência, seleção e linhas |
