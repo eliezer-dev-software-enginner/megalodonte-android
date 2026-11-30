@@ -102,6 +102,11 @@ espaçamento, tamanho, alinhamento e clique; o bridge Android chama `onClick`
 quando a view do layout recebe um toque.
 `RowProps` também aceita alinhamento inicial, central e final na horizontal e
 alinhamento inferior na vertical; a bridge aplica a gravidade ao layout nativo.
+`InputProps` agora expõe os limites de tamanho, fundo, borda, padding e tom do
+texto compartilhados com desktop. A bridge aplica esses valores a `EditText` e,
+nos modos Material, a `TextInputLayout`. As sobrecargas reativas de tamanho, cor
+e peso do texto de `InputProps` e `CheckboxProps` mantêm retorno fluente e
+assinaturas descartáveis.
 No Android, a cor de fundo reativa do botão é observada enquanto montado;
 `ImageProps` controla tamanho e preservação de proporção. O inventário integral
 das props desktop e os testes visuais dos adaptadores ainda são pendentes.

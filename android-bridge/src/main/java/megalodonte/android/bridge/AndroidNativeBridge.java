@@ -97,20 +97,23 @@ public final class AndroidNativeBridge implements NativeBridge {
             throw new IllegalStateException("The bridge must run on the Android UI thread");
     }
     private void styleText(TextView view, Text text, ThemeInterface theme) {
-        Integer size = text.props().getFontSizeState() == null
-                ? text.props().getFontSize() : text.props().getFontSizeState().get();
+        styleTextView(view, text.props(), theme);
+    }
+    private void styleTextView(TextView view, megalodonte.props.TextProps props, ThemeInterface theme) {
+        Integer size = props.getFontSizeState() == null
+                ? props.getFontSize() : props.getFontSizeState().get();
         view.setTextSize(size == null ? theme.typography().body() : ScaleProvider.scale(size));
-        String textColor = text.props().getTextColorState() == null
-                ? text.props().getTextColor() : text.props().getTextColorState().get();
-        String themedColor = switch (text.props().getTone()) {
+        String textColor = props.getTextColorState() == null
+                ? props.getTextColor() : props.getTextColorState().get();
+        String themedColor = switch (props.getTone()) {
             case PRIMARY -> theme.colors().textPrimary();
             case SECONDARY, DISABLED -> theme.colors().textSecondary();
             case INVERTED -> theme.colors().background();
         };
         view.setTextColor(color(textColor == null ? themedColor : textColor));
-        String weight = text.props().getFontWeightState() == null
-                ? text.props().getFontWeight() : text.props().getFontWeightState().get();
-        String family = text.props().getFontFamily() == null ? theme.typography().fontFamily() : text.props().getFontFamily();
+        String weight = props.getFontWeightState() == null
+                ? props.getFontWeight() : props.getFontWeightState().get();
+        String family = props.getFontFamily() == null ? theme.typography().fontFamily() : props.getFontFamily();
         Typeface typeface = family == null || family.isBlank() ? Typeface.DEFAULT : Typeface.create(family, Typeface.NORMAL);
         view.setTypeface(typeface, "bold".equalsIgnoreCase(weight) ? Typeface.BOLD : Typeface.NORMAL);
     }
@@ -243,11 +246,53 @@ public final class AndroidNativeBridge implements NativeBridge {
             }
             view.setLayoutParams(new ViewGroup.LayoutParams(
                 input.props.getWidth() < 0 ? input.props.getWidth() : dp(input.props.getWidth()),
-                input.props.getHeight() < 0 ? (input.multiline() ? dp(120) : -2) : dp(input.props.getHeight())));
+                input.props.getHeight() == -1 ? -1
+                    : input.props.getHeight() < 0
+                        ? (input.multiline() && input.props.getMinHeight() < 0 && input.props.getMaxHeight() < 0
+                            ? dp(120) : -2)
+                        : dp(input.props.getHeight())));
+            com.google.android.material.textfield.TextInputLayout inputLayout = inputLayouts.get(input.bridgeId());
+            styleInput(field, inputLayout, input.props, ThemeManager.theme());
+            Runnable restyleInput = () -> {
+                Runnable update = () -> styleInput(field, inputLayout, input.props, ThemeManager.theme());
+                if (Looper.myLooper() == Looper.getMainLooper()) update.run();
+                else field.post(update);
+            };
+            if (input.props.getFontSizeState() != null) {
+                Subscription subscription = input.props.getFontSizeState().observe(value -> restyleInput.run());
+                cleanup.add(subscription::close);
+            }
+            if (input.props.getTextColorState() != null) {
+                Subscription subscription = input.props.getTextColorState().observe(value -> restyleInput.run());
+                cleanup.add(subscription::close);
+            }
+            if (input.props.getFontWeightState() != null) {
+                Subscription subscription = input.props.getFontWeightState().observe(value -> restyleInput.run());
+                cleanup.add(subscription::close);
+            }
         } else if (component instanceof Checkbox checkbox) {
             CheckBox field = new CheckBox(host.getContext());
             field.setText(checkbox.label);
             field.setChecked(Boolean.TRUE.equals(checkbox.state.get()));
+            styleTextView(field, checkbox.props, ThemeManager.theme());
+            field.setButtonTintList(ColorStateList.valueOf(color(ThemeManager.theme().colors().primary())));
+            Runnable restyleCheckbox = () -> {
+                Runnable update = () -> styleTextView(field, checkbox.props, ThemeManager.theme());
+                if (Looper.myLooper() == Looper.getMainLooper()) update.run();
+                else field.post(update);
+            };
+            if (checkbox.props.getFontSizeState() != null) {
+                Subscription subscription = checkbox.props.getFontSizeState().observe(value -> restyleCheckbox.run());
+                cleanup.add(subscription::close);
+            }
+            if (checkbox.props.getTextColorState() != null) {
+                Subscription subscription = checkbox.props.getTextColorState().observe(value -> restyleCheckbox.run());
+                cleanup.add(subscription::close);
+            }
+            if (checkbox.props.getFontWeightState() != null) {
+                Subscription subscription = checkbox.props.getFontWeightState().observe(value -> restyleCheckbox.run());
+                cleanup.add(subscription::close);
+            }
             field.setOnCheckedChangeListener((button, value) -> {
                 if (events != null && !updating.contains(checkbox.bridgeId())) events.accept(new Event(checkbox.bridgeId(), "change", value));
             });
@@ -430,17 +475,9 @@ public final class AndroidNativeBridge implements NativeBridge {
             Component component = components.get(id);
             if (component instanceof Input input) {
                 EditText field = inputFields.get(id);
-                if (field != null) {
-                    field.setTextColor(color(theme.colors().textPrimary()));
-                    field.setHintTextColor(color(theme.colors().placeholder()));
-                    field.setTextSize(input.props.getFontSize() == null ? theme.typography().body() : ScaleProvider.scale(input.props.getFontSize()));
-                    field.setTypeface(theme.typography().fontFamily() == null
-                        ? Typeface.DEFAULT : Typeface.create(theme.typography().fontFamily(), Typeface.NORMAL));
-                }
                 com.google.android.material.textfield.TextInputLayout layout = inputLayouts.get(id);
+                if (field != null) styleInput(field, layout, input.props, theme);
                 if (layout != null) {
-                    layout.setBoxStrokeColor(color(theme.colors().primary()));
-                    layout.setDefaultHintTextColor(ColorStateList.valueOf(color(theme.colors().textPrimary())));
                     layout.setPlaceholderTextColor(ColorStateList.valueOf(color(theme.colors().placeholder())));
                 }
                 return;
@@ -455,11 +492,10 @@ public final class AndroidNativeBridge implements NativeBridge {
                 } else if (component instanceof Text text) {
                     styleText(nativeText, text, theme);
                 } else if (component instanceof Checkbox checkbox) {
-                    nativeText.setTextColor(color(theme.colors().textPrimary()));
-                    nativeText.setTextSize(checkbox.props.getFontSize() == null ? theme.typography().body() : ScaleProvider.scale(checkbox.props.getFontSize()));
+                    styleTextView(nativeText, checkbox.props, theme);
                     ((CheckBox) view).setButtonTintList(ColorStateList.valueOf(color(theme.colors().primary())));
                 }
-                if (!(component instanceof Text)) {
+                if (!(component instanceof Text) && !(component instanceof Checkbox)) {
                     if (theme.typography().fontFamily() != null)
                         nativeText.setTypeface(Typeface.create(theme.typography().fontFamily(), Typeface.NORMAL));
                     else nativeText.setTypeface(Typeface.DEFAULT);
@@ -540,6 +576,61 @@ public final class AndroidNativeBridge implements NativeBridge {
             ? theme.typography().body() : ScaleProvider.scale(component.props().getFontSize()));
         toggle.setTypeface(theme.typography().fontFamily() == null
             ? Typeface.DEFAULT : Typeface.create(theme.typography().fontFamily(), Typeface.NORMAL));
+    }
+
+    private void styleInput(EditText field,
+                            com.google.android.material.textfield.TextInputLayout layout,
+                            InputProps props, ThemeInterface theme) {
+        Integer size = props.getFontSizeState() == null ? props.getFontSize() : props.getFontSizeState().get();
+        field.setTextSize(size == null ? theme.typography().body() : ScaleProvider.scale(size));
+        String explicitColor = props.getTextColorState() == null
+            ? props.getTextColor() : props.getTextColorState().get();
+        String themedColor = switch (props.getTone()) {
+            case PRIMARY -> theme.colors().textPrimary();
+            case SECONDARY, DISABLED -> theme.colors().textSecondary();
+            case INVERTED -> theme.colors().background();
+        };
+        field.setTextColor(color(explicitColor == null ? themedColor : explicitColor));
+        field.setHintTextColor(color(theme.colors().placeholder()));
+        String family = props.getFontFamily() == null ? theme.typography().fontFamily() : props.getFontFamily();
+        String weight = props.getFontWeightState() == null
+            ? props.getFontWeight() : props.getFontWeightState().get();
+        Typeface typeface = family == null || family.isBlank() ? Typeface.DEFAULT : Typeface.create(family, Typeface.NORMAL);
+        field.setTypeface(typeface, "bold".equalsIgnoreCase(weight) ? Typeface.BOLD : Typeface.NORMAL);
+        if (props.getMaxWidth() > 0) field.setMaxWidth(dp(props.getMaxWidth()));
+        if (props.getMinHeight() > 0) field.setMinHeight(dp(props.getMinHeight()));
+        if (props.getMaxHeight() > 0) field.setMaxHeight(dp(props.getMaxHeight()));
+        int[] padding = props.getPadding();
+        if (padding[0] >= 0 || padding[1] >= 0 || padding[2] >= 0 || padding[3] >= 0)
+            field.setPadding(padding[3] < 0 ? field.getPaddingLeft() : dp(padding[3]),
+                padding[0] < 0 ? field.getPaddingTop() : dp(padding[0]),
+                padding[1] < 0 ? field.getPaddingRight() : dp(padding[1]),
+                padding[2] < 0 ? field.getPaddingBottom() : dp(padding[2]));
+        if (layout != null) {
+            if (props.getMaxWidth() > 0) layout.setMaxWidth(dp(props.getMaxWidth()));
+            layout.setDefaultHintTextColor(ColorStateList.valueOf(color(themedColor)));
+            layout.setBoxStrokeColor(color(props.getBorderColor() == null
+                ? theme.colors().primary() : props.getBorderColor()));
+            if (props.getBgColor() != null) layout.setBoxBackgroundColor(color(props.getBgColor()));
+            if (props.getBorderWidth() > 0) {
+                layout.setBoxStrokeWidth(dp(props.getBorderWidth()));
+                layout.setBoxStrokeWidthFocused(dp(props.getBorderWidth()));
+            }
+            if (props.getBorderRadius() > 0) {
+                float radius = dp(props.getBorderRadius());
+                layout.setBoxCornerRadii(radius, radius, radius, radius);
+            }
+        } else if (props.getBgColor() != null || props.getBorderColor() != null
+                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0) {
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(color(props.getBgColor() == null ? theme.colors().surface() : props.getBgColor()));
+            shape.setCornerRadius(dp(props.getBorderRadius() > 0
+                ? props.getBorderRadius() : theme.border().radiusMd()));
+            int borderWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
+            shape.setStroke(dp(borderWidth), color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()));
+            field.setBackground(shape);
+        }
     }
 
     private int imeAction(Input input) {

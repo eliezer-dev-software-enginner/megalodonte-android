@@ -63,6 +63,9 @@ new Input(username, new InputProps()
         .label("Usuário")
         .placeHolder("Digite seu usuário")
         .outlined()
+        .maxWidth(320)
+        .borderRadius(8)
+        .paddingAll(12)
         .imeAction(InputProps.ImeAction.NEXT))
     .onKeyboardAction(performDefaultAction -> {
         validateUsername();
@@ -226,7 +229,7 @@ ordem em inglês.
 | `Container` | Construtor vazio/com props e children |
 | `ContainerProps` | paddingAll, spacingOf (dp) |
 | `Text` | String ou ReadableState, com/sem props |
-| `TextProps` | fontSize (sp) |
+| `TextProps` | tamanho, peso, cor e família da fonte; estados reativos e tom do tema |
 | `Button` | Label, ButtonProps opcional, onClick |
 | `ButtonProps` | fontSize (sp) |
 | `State` / `ReadableState` | Fontes originais, incluindo map |
@@ -236,7 +239,7 @@ ordem em inglês.
 | `Ref<T>` / `Component.ref(Ref<T>)` | Holder do componente declarativo; `ref` atribui durante a composição, antes da montagem |
 | `UI.runOnUi` | `Handler` do looper principal; executa na hora se já estiver na main thread |
 | `Column` / `Row` | children/c_child, items estático e items reativo (`ReadableState<List<T>>`) |
-| `Input` / `InputProps` | simples, filled e outlined; label/placeholder; ações IME com comportamento padrão opcional |
+| `Input` / `InputProps` | simples, filled e outlined; label/placeholder; ações IME; cor, borda, padding, tamanho e texto reativo |
 | `Switch` | Mesmo FQN/construtor desktop; `State<Boolean>`, descrição acessível e binding bidirecional Material |
 
 Os nomes/imports preservam a experiência clássica nesse subconjunto. As classes

@@ -95,11 +95,27 @@ public final class ComponentContractTest {
         InputProps inputProps = new InputProps()
                 .label("Username")
                 .outlined()
-                .imeAction(InputProps.ImeAction.NEXT);
+                .imeAction(InputProps.ImeAction.NEXT)
+                .tone(megalodonte.props.TextTone.SECONDARY)
+                .bgColor("#112233").borderColor("#445566")
+                .borderWidth(2).borderRadius(6).paddingAll(4)
+                .maxWidth(240).minHeight(48).maxHeight(160);
         require(inputProps.getVariant() == InputProps.Variant.OUTLINED
                         && inputProps.getImeAction() == InputProps.ImeAction.NEXT
                         && "Username".equals(inputProps.getLabel()),
                 "InputProps must expose platform-neutral Material and IME options");
+        require(inputProps.getTone() == megalodonte.props.TextTone.SECONDARY
+                        && inputProps.getMaxWidth() == 240 && inputProps.getMinHeight() == 48
+                        && inputProps.getMaxHeight() == 160 && inputProps.getPadding()[0] == 4,
+                "Input styling and size limits must remain available to the native renderer");
+        State<String> inputColor = State.of("#778899");
+        require(inputProps.textColor(inputColor).paddingLeft(12) == inputProps
+                        && inputProps.getTextColorState() == inputColor
+                        && inputProps.getPadding()[3] == 12,
+                "Reactive text styling must remain fluent for InputProps");
+        megalodonte.props.CheckboxProps checkboxProps = new megalodonte.props.CheckboxProps();
+        require(checkboxProps.fontSize(size).textColor(color).bold() == checkboxProps,
+                "Checkbox text props must retain their fluent subtype");
 
         int[] keyboardCalls = {0};
         int[] defaultCalls = {0};
