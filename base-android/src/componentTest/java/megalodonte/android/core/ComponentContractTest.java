@@ -130,6 +130,16 @@ public final class ComponentContractTest {
         megalodonte.props.CheckboxProps checkboxProps = new megalodonte.props.CheckboxProps();
         require(checkboxProps.fontSize(size).textColor(color).bold() == checkboxProps,
                 "Checkbox text props must retain their fluent subtype");
+        megalodonte.props.SelectProps selectProps = new megalodonte.props.SelectProps()
+                .searchable().tone(megalodonte.props.TextTone.SECONDARY)
+                .borderWidth(2).paddingAll(6).maxWidth(280).fontSize(size);
+        require(selectProps instanceof megalodonte.contracts.SelectPropsContract<?>
+                        && selectProps.isSearchable() && selectProps.getMaxWidth() == 280
+                        && selectProps.getPadding()[0] == 6,
+                "Searchable Select props must keep the shared fluent API");
+        megalodonte.components.Select select = new megalodonte.components.Select(
+                State.of("One"), java.util.List.of("One", "Two"), selectProps);
+        require(select.props == selectProps, "Select must retain its native appearance props");
 
         int[] keyboardCalls = {0};
         int[] defaultCalls = {0};

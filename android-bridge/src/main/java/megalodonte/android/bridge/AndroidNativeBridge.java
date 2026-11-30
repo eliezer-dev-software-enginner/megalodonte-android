@@ -15,6 +15,10 @@ import android.widget.CheckBox;
 import android.widget.ScrollView;
 import android.widget.FrameLayout;
 import android.widget.Toolbar;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.AdapterView;
 import android.text.TextWatcher;
 import android.text.Editable;
 import android.text.InputType;
@@ -61,6 +65,7 @@ import megalodonte.components.MenuBar;
 import megalodonte.props.ButtonProps;
 import megalodonte.props.InputProps;
 import megalodonte.props.ContainerProps;
+import megalodonte.props.SelectProps;
 import megalodonte.v2.Show;
 import megalodonte.v2.ForEach;
 import megalodonte.base.state.State;
@@ -130,6 +135,20 @@ public final class AndroidNativeBridge implements NativeBridge {
             paint.setColorFilter(filter); invalidateSelf();
         }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+    private final class BoundedSpinner extends Spinner {
+        private final SelectProps props;
+        BoundedSpinner(Context context, SelectProps props) { super(context); this.props = props; }
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            if (props.getMaxWidth() > 0) {
+                int max = dimension(props.getMaxWidth());
+                int mode = View.MeasureSpec.getMode(widthSpec);
+                int width = View.MeasureSpec.getSize(widthSpec);
+                if (mode == View.MeasureSpec.UNSPECIFIED || width > max)
+                    widthSpec = View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST);
+            }
+            super.onMeasure(widthSpec, heightSpec);
+        }
     }
     private final ViewGroup host;
     private final Map<String, View> views = new HashMap<>();
@@ -237,9 +256,7 @@ public final class AndroidNativeBridge implements NativeBridge {
         } else if (component instanceof AndroidJsoncControl control) {
             view = control.create(host.getContext(), cleanup);
         } else if (component instanceof Select select) {
-            view = new AndroidJsoncControl("Select", new JSONObject(),
-                    State.of(new JSONArray(select.options).toString()), select.state,
-                    null, null, null, null, null).create(host.getContext(), cleanup);
+            view = createSelect(select, cleanup);
         } else if (component instanceof DatePicker datePicker) {
             view = new AndroidJsoncControl("DatePicker", new JSONObject(),
                     null, datePicker.state, null, null, null, null, null)
@@ -549,6 +566,12 @@ public final class AndroidNativeBridge implements NativeBridge {
                 styleSwitch(toggle, (Switch) component, theme);
                 return;
             }
+            if (component instanceof Select select) {
+                styleSelect(view, select.props, theme);
+                if (view instanceof Spinner spinner && spinner.getSelectedView() instanceof TextView label)
+                    styleTextView(label, select.props, theme);
+                return;
+            }
             if (view instanceof TextView nativeText) {
                 if (component instanceof Button button) {
                     styleButton((android.widget.Button) view, button.props(), theme);
@@ -640,6 +663,121 @@ public final class AndroidNativeBridge implements NativeBridge {
             ? theme.typography().body() : ScaleProvider.scale(component.props().getFontSize()));
         toggle.setTypeface(theme.typography().fontFamily() == null
             ? Typeface.DEFAULT : Typeface.create(theme.typography().fontFamily(), Typeface.NORMAL));
+    }
+
+    private View createSelect(Select select, List<Runnable> cleanup) {
+        SelectProps props = select.props;
+        Context context = host.getContext();
+        View control;
+        if (props.isSearchable()) {
+            AutoCompleteTextView field = new AutoCompleteTextView(context);
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(context,
+                android.R.layout.simple_dropdown_item_1line, select.options);
+            field.setAdapter(adapter);
+            field.setThreshold(0);
+            field.setOnClickListener(ignored -> field.showDropDown());
+            field.setOnItemClickListener((parent, row, position, id) -> {
+                String chosen = adapter.getItem(position);
+                if (chosen != null) select.state.set(chosen);
+            });
+            Subscription subscription = select.state.observe(value -> {
+                String selected = value == null ? "" : value;
+                if (!field.getText().toString().equals(selected)) field.setText(selected, false);
+            });
+            cleanup.add(subscription::close);
+            cleanup.add(() -> { field.setOnClickListener(null); field.setOnItemClickListener(null); });
+            control = field;
+        } else {
+            Spinner spinner = new BoundedSpinner(context, props);
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(context,
+                android.R.layout.simple_spinner_item, select.options) {
+                @Override public View getView(int position, View reused, ViewGroup parent) {
+                    View row = super.getView(position, reused, parent);
+                    if (row instanceof TextView label) styleTextView(label, props, ThemeManager.theme());
+                    return row;
+                }
+                @Override public View getDropDownView(int position, View reused, ViewGroup parent) {
+                    View row = super.getDropDownView(position, reused, parent);
+                    if (row instanceof TextView label) styleTextView(label, props, ThemeManager.theme());
+                    return row;
+                }
+            };
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner.setAdapter(adapter);
+            spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override public void onNothingSelected(AdapterView<?> parent) { }
+                @Override public void onItemSelected(AdapterView<?> parent, View row, int position, long id) {
+                    if (position < select.options.size()) {
+                        String chosen = select.options.get(position);
+                        if (!chosen.equals(select.state.get())) select.state.set(chosen);
+                    }
+                }
+            });
+            Subscription subscription = select.state.observe(value -> {
+                int index = select.options.indexOf(value);
+                if (index >= 0 && spinner.getSelectedItemPosition() != index) spinner.setSelection(index);
+            });
+            cleanup.add(subscription::close);
+            cleanup.add(() -> spinner.setOnItemSelectedListener(null));
+            control = spinner;
+        }
+        styleSelect(control, props, ThemeManager.theme());
+        Runnable restyle = () -> {
+            Runnable update = () -> {
+                styleSelect(control, props, ThemeManager.theme());
+                if (control instanceof Spinner spinner) {
+                    ((ArrayAdapter<?>) spinner.getAdapter()).notifyDataSetChanged();
+                }
+            };
+            if (Looper.myLooper() == Looper.getMainLooper()) update.run();
+            else control.post(update);
+        };
+        if (props.getFontSizeState() != null) {
+            Subscription subscription = props.getFontSizeState().observe(value -> restyle.run());
+            cleanup.add(subscription::close);
+        }
+        if (props.getTextColorState() != null) {
+            Subscription subscription = props.getTextColorState().observe(value -> restyle.run());
+            cleanup.add(subscription::close);
+        }
+        if (props.getFontWeightState() != null) {
+            Subscription subscription = props.getFontWeightState().observe(value -> restyle.run());
+            cleanup.add(subscription::close);
+        }
+        return control;
+    }
+
+    private void styleSelect(View view, SelectProps props, ThemeInterface theme) {
+        view.setEnabled(!props.isDisabled());
+        if (props.getHeight() > 0) {
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (params == null) params = new ViewGroup.LayoutParams(-2, dp(props.getHeight()));
+            else params.height = dp(props.getHeight());
+            view.setLayoutParams(params);
+        }
+        if (props.getMinWidth() > 0) view.setMinimumWidth(dimension(props.getMinWidth()));
+        if (view instanceof AutoCompleteTextView field) {
+            if (props.getMaxWidth() > 0) field.setMaxWidth(dimension(props.getMaxWidth()));
+            styleTextView(field, props, theme);
+        }
+        int[] padding = props.getPadding();
+        if (padding[0] >= 0 || padding[1] >= 0 || padding[2] >= 0 || padding[3] >= 0)
+            view.setPadding(padding[3] < 0 ? view.getPaddingLeft() : dp(padding[3]),
+                padding[0] < 0 ? view.getPaddingTop() : dp(padding[0]),
+                padding[1] < 0 ? view.getPaddingRight() : dp(padding[1]),
+                padding[2] < 0 ? view.getPaddingBottom() : dp(padding[2]));
+        if (props.getBgColor() != null || props.getBorderColor() != null
+                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0) {
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(color(props.getBgColor() == null
+                ? theme.colors().surface() : props.getBgColor()));
+            background.setCornerRadius(dp(props.getBorderRadius() > 0
+                ? props.getBorderRadius() : theme.border().radiusMd()));
+            int strokeWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
+            background.setStroke(dp(strokeWidth), color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()));
+            view.setBackground(background);
+        }
     }
 
     private void styleInput(EditText field,

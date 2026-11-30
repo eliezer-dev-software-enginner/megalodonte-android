@@ -1,0 +1,25 @@
+# Props desktop e Android
+
+Inventário de `megalodonte-components-desktop` comparado com o Android em
+2026-11-30. Uma prop só conta como portada quando o método configura a view
+nativa, além de compilar. Tipos ligados a JavaFX exigem um equivalente Android;
+um método vazio não representa paridade.
+
+| Família desktop | Estado Android | Trabalho restante |
+| --- | --- | --- |
+| TextProps / TextComponentProps | Texto, botão, input e checkbox aplicam tamanho, peso, cor, família e estados reativos; texto e input aplicam tom | Testar os efeitos e o descarte no dispositivo |
+| ButtonProps | Variante, tamanho, borda, padding e estilo de texto aplicados | `iconOnRight` depende de um ícone nativo para Button; testar visualmente |
+| ImageProps | Tamanho e preservação de proporção aplicados | Testar fontes de imagem e troca de tema no dispositivo |
+| InputProps | Cor, borda, padding, limites de tamanho, tom e texto reativo aplicados | Testar campos simples e Material, incluindo multiline, no dispositivo |
+| LayoutProps / RowProps / ColumnProps / ContainerProps | Tamanho, limites, alinhamento, clique e fundos aplicados | Testar medição, imagem de fundo e mudanças de tema no dispositivo |
+| CheckboxProps | Estilo de texto herdado e aplicado | Testar estados reativos e ciclo de vida no dispositivo |
+| DatePickerProps | Componente básico existe, sem props tipadas | Portar formatação, locale, edição, dimensões e estilo ao picker nativo |
+| SelectProps | Controle tipado com busca nativa, dimensões, borda, padding, tom e texto reativo | Testar filtro, popup e estados no dispositivo; seleção de objetos tipados ainda não portada |
+| CanvaProps / CardProps / FlowRowProps / GridFlowProps | Componentes e props ausentes | Criar componentes nativos e aplicar props de layout e aparência |
+| SimpleTableProps | Tabela JSONC experimental, sem componente/props Java equivalente | Definir modelo e portar aparência, seleção e linhas |
+
+`TextTone` tem o mesmo nome e valores em cada artefato de plataforma. Ele não
+está no core porque `megalodonte.props` já pertence ao módulo JPMS desktop;
+duplicar esse pacote no core quebraria a composição dos módulos. O contrato
+neutro de tom deve usar um tipo de `megalodonte.common_platform` quando a
+migração das APIs consumidoras estiver definida.

@@ -113,6 +113,11 @@ e peso do texto de `InputProps` e `CheckboxProps` mantêm retorno fluente e
 assinaturas descartáveis.
 `ButtonProps` também herda as opções reativas de tamanho, cor, peso e família
 de fonte; a bridge refaz o estilo do botão quando esses estados mudam.
+`SelectProps` tipada foi adicionada ao seletor Android. `searchable()` troca o
+spinner por um `AutoCompleteTextView`, mantendo o valor escolhido no `State`;
+a digitação de filtro não confirma uma escolha. Os dois modos aplicam dimensões,
+borda, padding e estilo de texto, com assinaturas reativas descartadas na
+desmontagem.
 No Android, a cor de fundo reativa do botão é observada enquanto montado;
 `ImageProps` controla tamanho e preservação de proporção. O inventário integral
 das props desktop e os testes visuais dos adaptadores ainda são pendentes.
