@@ -111,6 +111,8 @@ texto compartilhados com desktop. A bridge aplica esses valores a `EditText` e,
 nos modos Material, a `TextInputLayout`. As sobrecargas reativas de tamanho, cor
 e peso do texto de `InputProps` e `CheckboxProps` mantêm retorno fluente e
 assinaturas descartáveis.
+`ButtonProps` também herda as opções reativas de tamanho, cor, peso e família
+de fonte; a bridge refaz o estilo do botão quando esses estados mudam.
 No Android, a cor de fundo reativa do botão é observada enquanto montado;
 `ImageProps` controla tamanho e preservação de proporção. O inventário integral
 das props desktop e os testes visuais dos adaptadores ainda são pendentes.

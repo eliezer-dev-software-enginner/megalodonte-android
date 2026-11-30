@@ -204,13 +204,26 @@ public final class AndroidNativeBridge implements NativeBridge {
             android.widget.Button nativeButton = new android.widget.Button(host.getContext());
             nativeButton.setText(button.label());
             styleButton(nativeButton, button.props(), ThemeManager.theme());
+            Runnable restyleButton = () -> {
+                Runnable update = () -> styleButton(nativeButton, button.props(), ThemeManager.theme());
+                if (Looper.myLooper() == Looper.getMainLooper()) update.run();
+                else nativeButton.post(update);
+            };
             if (button.props().getBgColorState() != null) {
-                Subscription backgroundSubscription = button.props().getBgColorState().observe(value -> {
-                    Runnable update = () -> styleButton(nativeButton, button.props(), ThemeManager.theme());
-                    if (Looper.myLooper() == Looper.getMainLooper()) update.run();
-                    else nativeButton.post(update);
-                });
+                Subscription backgroundSubscription = button.props().getBgColorState().observe(value -> restyleButton.run());
                 cleanup.add(backgroundSubscription::close);
+            }
+            if (button.props().getFontSizeState() != null) {
+                Subscription subscription = button.props().getFontSizeState().observe(value -> restyleButton.run());
+                cleanup.add(subscription::close);
+            }
+            if (button.props().getTextColorState() != null) {
+                Subscription subscription = button.props().getTextColorState().observe(value -> restyleButton.run());
+                cleanup.add(subscription::close);
+            }
+            if (button.props().getFontWeightState() != null) {
+                Subscription subscription = button.props().getFontWeightState().observe(value -> restyleButton.run());
+                cleanup.add(subscription::close);
             }
             nativeButton.setLayoutParams(new ViewGroup.LayoutParams(button.props().isFillWidth() ? -1 : -2,
                     button.props().getHeight() < 0 ? -2 : dp(button.props().getHeight())));
@@ -545,7 +558,8 @@ public final class AndroidNativeBridge implements NativeBridge {
                     styleTextView(nativeText, checkbox.props, theme);
                     ((CheckBox) view).setButtonTintList(ColorStateList.valueOf(color(theme.colors().primary())));
                 }
-                if (!(component instanceof Text) && !(component instanceof Checkbox)) {
+                if (!(component instanceof Text) && !(component instanceof Checkbox)
+                        && !(component instanceof Button)) {
                     if (theme.typography().fontFamily() != null)
                         nativeText.setTypeface(Typeface.create(theme.typography().fontFamily(), Typeface.NORMAL));
                     else nativeText.setTypeface(Typeface.DEFAULT);
@@ -747,6 +761,10 @@ public final class AndroidNativeBridge implements NativeBridge {
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), shape, null));
         b.setTextColor(text);
         b.setTextSize(ScaleProvider.scale(p.resolveFontSize()));
+        String family = p.getFontFamily() == null ? theme.typography().fontFamily() : p.getFontFamily();
+        String weight = p.getFontWeightState() == null ? p.getFontWeight() : p.getFontWeightState().get();
+        Typeface typeface = family == null || family.isBlank() ? Typeface.DEFAULT : Typeface.create(family, Typeface.NORMAL);
+        b.setTypeface(typeface, "bold".equalsIgnoreCase(weight) ? Typeface.BOLD : Typeface.NORMAL);
 
         // O Button nativo vem com caixa alta, sombra e minHeight/minWidth próprios;
         // sem isso o padding não manda no tamanho, como acontece no JavaFX.

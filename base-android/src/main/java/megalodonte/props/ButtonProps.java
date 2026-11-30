@@ -1,13 +1,13 @@
 package megalodonte.props;
 
 import megalodonte.base.state.State;
+import megalodonte.base.state.ReadableState;
 import megalodonte.base.theme.ThemeInterface;
 import megalodonte.common_platform.ButtonSize;
 import megalodonte.common_platform.ButtonStyle;
 import megalodonte.common_platform.ButtonVariant;
 
-public class ButtonProps implements megalodonte.contracts.ButtonPropsContract<ButtonProps> {
-    private Integer fontSize;
+public class ButtonProps extends TextProps implements megalodonte.contracts.ButtonPropsContract<ButtonProps> {
     private boolean fillWidth;
     private int height = -2;
 
@@ -18,16 +18,21 @@ public class ButtonProps implements megalodonte.contracts.ButtonPropsContract<Bu
     private ButtonVariant variant = ButtonVariant.PRIMARY;
     private ButtonStyle style = ButtonStyle.FILLED;
     private ButtonSize size = ButtonSize.MEDIUM;
-    private String bgColor, textColor, borderColor;
+    private String bgColor, borderColor;
     private int borderWidth, borderRadius;
     private int paddingTop = UNSET, paddingRight = UNSET, paddingDown = UNSET, paddingLeft = UNSET;
 
-    public ButtonProps fontSize(int value) {
-        if (value <= 0) throw new IllegalArgumentException("Font size must be positive");
-        fontSize = value;
-        return this;
-    }
-    public Integer getFontSize() { return fontSize; }
+    @Override public ButtonProps fontSize(int value) { super.fontSize(value); return this; }
+    @Override public ButtonProps fontSize(ReadableState<Integer> state) { super.fontSize(state); return this; }
+    @Override public ButtonProps fontSize(State<Integer> state) { super.fontSize(state); return this; }
+    @Override public ButtonProps fontWeight(String value) { super.fontWeight(value); return this; }
+    @Override public ButtonProps fontWeight(ReadableState<String> state) { super.fontWeight(state); return this; }
+    @Override public ButtonProps fontWeight(State<String> state) { super.fontWeight(state); return this; }
+    @Override public ButtonProps textColor(String value) { super.textColor(value); return this; }
+    @Override public ButtonProps textColor(ReadableState<String> state) { super.textColor(state); return this; }
+    @Override public ButtonProps textColor(State<String> state) { super.textColor(state); return this; }
+    @Override public ButtonProps fontFamily(String value) { super.fontFamily(value); return this; }
+    @Override public ButtonProps bold() { super.bold(); return this; }
     public ButtonProps fillWidth() { fillWidth = true; return this; }
     public ButtonProps height(int value) { if (value <= 0) throw new IllegalArgumentException("Button height must be positive"); height = value; return this; }
     public boolean isFillWidth() { return fillWidth; }
@@ -57,7 +62,6 @@ public class ButtonProps implements megalodonte.contracts.ButtonPropsContract<Bu
     public ButtonProps bgColor(megalodonte.base.state.ReadableState<String> c) { bgColorState = java.util.Objects.requireNonNull(c); return this; }
     public ButtonProps bgColorState(State<String> c) { return bgColor(c); }
     public megalodonte.base.state.ReadableState<String> getBgColorState() { return bgColorState; }
-    public ButtonProps textColor(String c) { textColor = c; return this; }
     public ButtonProps borderColor(String c) { borderColor = c; return this; }
     public ButtonProps borderWidth(int w) { borderWidth = w; return this; }
     public ButtonProps borderRadius(int r) { borderRadius = r; return this; }
@@ -101,7 +105,8 @@ public class ButtonProps implements megalodonte.contracts.ButtonPropsContract<Bu
     }
 
     public String resolveTextColor(ThemeInterface theme) {
-        if (textColor != null) return textColor;
+        String explicit = getTextColorState() == null ? getTextColor() : getTextColorState().get();
+        if (explicit != null) return explicit;
         return switch (style) {
             case FILLED -> (variant == ButtonVariant.GHOST || variant == ButtonVariant.DISABLED)
                     ? theme.colors().textSecondary() : "white";
@@ -123,7 +128,8 @@ public class ButtonProps implements megalodonte.contracts.ButtonPropsContract<Bu
     }
 
     public int resolveFontSize() {
-        return fontSize != null ? fontSize : preset().fontSize();
+        Integer current = getFontSizeState() == null ? getFontSize() : getFontSizeState().get();
+        return current != null ? current : preset().fontSize();
     }
 
     /** {top, right, bottom, left}, em unidades (a bridge converte pra dp). Lado não setado cai no preset do size. */

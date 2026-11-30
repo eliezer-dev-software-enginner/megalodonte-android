@@ -231,7 +231,7 @@ ordem em inglês.
 | `Text` | String ou ReadableState, com/sem props |
 | `TextProps` | tamanho, peso, cor e família da fonte; estados reativos e tom do tema |
 | `Button` | Label, ButtonProps opcional, onClick |
-| `ButtonProps` | fontSize (sp) |
+| `ButtonProps` | variante, fundo, borda, padding, tamanho e texto reativo |
 | `State` / `ReadableState` | Fontes originais, incluindo map |
 | `ThemeManager` / `DefaultTheme` | Core/tema reais, com todos os tokens; dependência Gradle do cliente |
 | `MegalodonteApp.run` / `context.useView` | Inicialização e montagem/troca de tela |

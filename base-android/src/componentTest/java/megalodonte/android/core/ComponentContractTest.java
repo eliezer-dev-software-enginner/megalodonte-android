@@ -67,6 +67,15 @@ public final class ComponentContractTest {
                 "Android button props must implement the shared contract");
         require(buttonProps.getBgColorState() == buttonBackground,
                 "Button background must retain the reactive state");
+        State<Integer> buttonSize = State.of(16);
+        State<String> buttonColor = State.of("#ABCDEF");
+        require(buttonProps.fontSize(buttonSize).textColor(buttonColor).bold().fontFamily("sans-serif")
+                        == buttonProps && buttonProps.resolveFontSize() == 16,
+                "Button text props must remain fluent and resolve reactive values");
+        buttonSize.set(20);
+        require(buttonProps.resolveFontSize() == 20
+                        && "#ABCDEF".equals(buttonProps.resolveTextColor(megalodonte.base.theme.ThemeManager.theme())),
+                "Button appearance must follow its reactive text states");
 
         ImageProps imageProps = new ImageProps().size(48).preserveRatio(false);
         require(imageProps instanceof megalodonte.contracts.ImagePropsContract<?>,
