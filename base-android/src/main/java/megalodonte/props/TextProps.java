@@ -12,6 +12,7 @@ public class TextProps implements megalodonte.contracts.TextPropsContract<TextPr
     private String textColor;
     private ReadableState<String> textColorState;
     private String fontFamily;
+    private TextTone tone = TextTone.PRIMARY;
     public TextProps fontSize(int value) {
         if (value <= 0) throw new IllegalArgumentException("Font size must be positive");
         fontSize = value;
@@ -45,4 +46,6 @@ public class TextProps implements megalodonte.contracts.TextPropsContract<TextPr
     public TextProps fontFamily(String value) { fontFamily = value; return this; }
     public String getFontFamily() { return fontFamily; }
     public TextProps bold() { return fontWeight("bold"); }
+    public TextProps tone(TextTone value) { tone = Objects.requireNonNull(value); return this; }
+    public TextTone getTone() { return tone; }
 }

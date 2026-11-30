@@ -102,7 +102,12 @@ public final class AndroidNativeBridge implements NativeBridge {
         view.setTextSize(size == null ? theme.typography().body() : ScaleProvider.scale(size));
         String textColor = text.props().getTextColorState() == null
                 ? text.props().getTextColor() : text.props().getTextColorState().get();
-        view.setTextColor(color(textColor == null ? theme.colors().textPrimary() : textColor));
+        String themedColor = switch (text.props().getTone()) {
+            case PRIMARY -> theme.colors().textPrimary();
+            case SECONDARY, DISABLED -> theme.colors().textSecondary();
+            case INVERTED -> theme.colors().background();
+        };
+        view.setTextColor(color(textColor == null ? themedColor : textColor));
         String weight = text.props().getFontWeightState() == null
                 ? text.props().getFontWeight() : text.props().getFontWeightState().get();
         String family = text.props().getFontFamily() == null ? theme.typography().fontFamily() : text.props().getFontFamily();
@@ -282,8 +287,17 @@ public final class AndroidNativeBridge implements NativeBridge {
             if (container.props().getOnClick() != null)
                 layout.setOnClickListener(v -> container.props().getOnClick().run());
             layout.setOrientation(component instanceof Row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-            layout.setGravity((container.props().isCenterVertical() ? Gravity.CENTER_VERTICAL : Gravity.TOP)
-                | (container.props().isCenterHorizontal() ? Gravity.CENTER_HORIZONTAL : Gravity.START));
+            int verticalGravity = switch (container.props().getVerticalAlignment()) {
+                case TOP -> Gravity.TOP;
+                case CENTER -> Gravity.CENTER_VERTICAL;
+                case BOTTOM -> Gravity.BOTTOM;
+            };
+            int horizontalGravity = switch (container.props().getHorizontalAlignment()) {
+                case START -> Gravity.START;
+                case CENTER -> Gravity.CENTER_HORIZONTAL;
+                case END -> Gravity.END;
+            };
+            layout.setGravity(verticalGravity | horizontalGravity);
             layout.setBackgroundColor(color(container.props().getBgColor() == null ? ThemeManager.theme().colors().background() : container.props().getBgColor()));
             int padding = dp(container.props().getPadding());
             layout.setPadding(padding, padding, padding, padding);

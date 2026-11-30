@@ -51,12 +51,15 @@ public final class ComponentContractTest {
                 "A static font size must replace the reactive binding");
         State<String> color = State.of("#112233");
         State<String> weight = State.of("bold");
-        textProps.textColor(color).fontWeight(weight).fontFamily("sans-serif");
+        textProps.textColor(color).fontWeight(weight).fontFamily("sans-serif")
+                .tone(megalodonte.props.TextTone.SECONDARY);
         require(textProps instanceof megalodonte.contracts.TextPropsContract<?>,
                 "Android text props must implement the shared contract");
         require(textProps.getTextColorState() == color && textProps.getFontWeightState() == weight,
                 "Reactive text style states must remain observable");
         require("sans-serif".equals(textProps.getFontFamily()), "Font family must remain available to the renderer");
+        require(textProps.getTone() == megalodonte.props.TextTone.SECONDARY,
+                "Text tone must use the shared theme role");
 
         State<String> buttonBackground = State.of("#123456");
         ButtonProps buttonProps = new ButtonProps().bgColor(buttonBackground).outlined();
@@ -80,6 +83,10 @@ public final class ComponentContractTest {
                 "Row spacing and padding must be retained");
         rowProps.getOnClick().run();
         require(layoutClicks[0] == 1, "Layout callback must be retained");
+        rowProps.rightHorizontally().bottomVertically();
+        require(rowProps.getHorizontalAlignment() == megalodonte.props.LayoutProps.HorizontalAlignment.END
+                        && rowProps.getVerticalAlignment() == megalodonte.props.LayoutProps.VerticalAlignment.BOTTOM,
+                "Row alignment must retain the last requested gravity");
         require(new ColumnProps() instanceof megalodonte.contracts.ColumnPropsContract<?>,
                 "Column props must implement the shared contract");
         require(new ContainerProps() instanceof megalodonte.contracts.ContainerPropsContract<?>,

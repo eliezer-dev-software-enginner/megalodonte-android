@@ -1,9 +1,12 @@
 package megalodonte.props;
 
 public class LayoutProps<T extends LayoutProps<T>> implements megalodonte.contracts.LayoutPropsContract<T> {
+    public enum HorizontalAlignment { START, CENTER, END }
+    public enum VerticalAlignment { TOP, CENTER, BOTTOM }
     private int padding, spacing;
     private double width = -2, height = -2;
-    private boolean centerHorizontal, centerVertical;
+    private HorizontalAlignment horizontalAlignment = HorizontalAlignment.START;
+    private VerticalAlignment verticalAlignment = VerticalAlignment.TOP;
     private String bgColor;
     private Runnable onClick;
     @SuppressWarnings("unchecked") protected T self() { return (T) this; }
@@ -14,8 +17,10 @@ public class LayoutProps<T extends LayoutProps<T>> implements megalodonte.contra
     public T fillWidth() { width = -1; return self(); }
     public T hugWidth() { width = -2; return self(); }
     public T fillHeight() { height = -1; return self(); }
-    public T centerHorizontally() { centerHorizontal = true; return self(); }
-    public T centerVertically() { centerVertical = true; return self(); }
+    public T centerHorizontally() { horizontalAlignment = HorizontalAlignment.CENTER; return self(); }
+    public T centerVertically() { verticalAlignment = VerticalAlignment.CENTER; return self(); }
+    protected T horizontalAlignment(HorizontalAlignment value) { horizontalAlignment = value; return self(); }
+    protected T verticalAlignment(VerticalAlignment value) { verticalAlignment = value; return self(); }
     public T bgColor(String value) { bgColor = value; return self(); }
     public T onClick(Runnable callback) { onClick = callback; return self(); }
     public Runnable getOnClick() { return onClick; }
@@ -23,7 +28,9 @@ public class LayoutProps<T extends LayoutProps<T>> implements megalodonte.contra
     public int getSpacing() { return spacing; }
     public double getWidth() { return width; }
     public double getHeight() { return height; }
-    public boolean isCenterHorizontal() { return centerHorizontal; }
-    public boolean isCenterVertical() { return centerVertical; }
+    public boolean isCenterHorizontal() { return horizontalAlignment == HorizontalAlignment.CENTER; }
+    public boolean isCenterVertical() { return verticalAlignment == VerticalAlignment.CENTER; }
+    public HorizontalAlignment getHorizontalAlignment() { return horizontalAlignment; }
+    public VerticalAlignment getVerticalAlignment() { return verticalAlignment; }
     public String getBgColor() { return bgColor; }
 }

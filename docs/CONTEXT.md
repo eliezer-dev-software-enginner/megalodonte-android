@@ -92,11 +92,16 @@ contrato. `TextProps` Android também o implementa; o bridge observa os estados
 enquanto a `TextView` está montada e encerra as assinaturas na desmontagem.
 Valores nulos de estado usam o tema. Uma chamada estática posterior substitui
 o vínculo reativo correspondente no Android.
+`TextProps.tone(...)` usa os mesmos papéis de cor do desktop. A implementação
+Android mantém a enumeração no artefato da plataforma para evitar dividir o
+pacote `megalodonte.props` entre módulos JPMS.
 
 Contratos iniciais de botão, imagem e input também foram adicionados ao núcleo.
 Contratos de layout, Row, Column e Container cobrem as operações comuns de
 espaçamento, tamanho, alinhamento e clique; o bridge Android chama `onClick`
 quando a view do layout recebe um toque.
+`RowProps` também aceita alinhamento inicial, central e final na horizontal e
+alinhamento inferior na vertical; a bridge aplica a gravidade ao layout nativo.
 No Android, a cor de fundo reativa do botão é observada enquanto montado;
 `ImageProps` controla tamanho e preservação de proporção. O inventário integral
 das props desktop e os testes visuais dos adaptadores ainda são pendentes.
