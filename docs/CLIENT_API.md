@@ -227,7 +227,7 @@ ordem em inglês.
 | --- | --- |
 | `Component` / `ScreenComponent` | Árvore neutra, render, onMount/onDestroy |
 | `Container` | Construtor vazio/com props e children |
-| `ContainerProps` | paddingAll, spacingOf (dp) |
+| `ContainerProps` | padding, spacing, limites de tamanho, fundo de tema/superfície e imagem do classpath |
 | `Text` | String ou ReadableState, com/sem props |
 | `TextProps` | tamanho, peso, cor e família da fonte; estados reativos e tom do tema |
 | `Button` | Label, ButtonProps opcional, onClick |

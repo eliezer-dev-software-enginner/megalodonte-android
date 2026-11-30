@@ -102,6 +102,10 @@ espaçamento, tamanho, alinhamento e clique; o bridge Android chama `onClick`
 quando a view do layout recebe um toque.
 `RowProps` também aceita alinhamento inicial, central e final na horizontal e
 alinhamento inferior na vertical; a bridge aplica a gravidade ao layout nativo.
+Os layouts Android aplicam largura mínima e limites máximos durante a medição
+nativa. `ContainerProps` acompanha fundo de tema ou superfície nas trocas de tema
+e carrega `bgImage` como recurso do classpath, recortado proporcionalmente para
+cobrir o container. Um caminho sem recurso acessível mantém o fundo de cor.
 `InputProps` agora expõe os limites de tamanho, fundo, borda, padding e tom do
 texto compartilhados com desktop. A bridge aplica esses valores a `EditText` e,
 nos modos Material, a `TextInputLayout`. As sobrecargas reativas de tamanho, cor

@@ -28,6 +28,14 @@ import java.util.List;
 import java.util.HashSet;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import java.io.InputStream;
 import java.util.Set;
 import java.util.HashMap;
 import java.util.Map;
@@ -52,6 +60,7 @@ import megalodonte.components.Image;
 import megalodonte.components.MenuBar;
 import megalodonte.props.ButtonProps;
 import megalodonte.props.InputProps;
+import megalodonte.props.ContainerProps;
 import megalodonte.v2.Show;
 import megalodonte.v2.ForEach;
 import megalodonte.base.state.State;
@@ -80,6 +89,47 @@ public final class AndroidNativeBridge implements NativeBridge {
             this.spacing = spacing;
             this.anchor = anchor;
         }
+    }
+    private final class BoundedLinearLayout extends LinearLayout {
+        private final megalodonte.props.LayoutProps<?> props;
+        BoundedLinearLayout(Context context, megalodonte.props.LayoutProps<?> props) {
+            super(context);
+            this.props = props;
+            if (props.getMinWidth() >= 0) setMinimumWidth(dimension(props.getMinWidth()));
+        }
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            super.onMeasure(cap(widthSpec, props.getMaxWidth()), cap(heightSpec, props.getMaxHeight()));
+        }
+        private int cap(int spec, double maximum) {
+            if (maximum < 0) return spec;
+            int limit = dimension(maximum);
+            int mode = View.MeasureSpec.getMode(spec);
+            int size = View.MeasureSpec.getSize(spec);
+            if (mode == View.MeasureSpec.EXACTLY && size <= limit) return spec;
+            return View.MeasureSpec.makeMeasureSpec(mode == View.MeasureSpec.UNSPECIFIED
+                ? limit : Math.min(size, limit), View.MeasureSpec.AT_MOST);
+        }
+    }
+    private static final class CoverBitmapDrawable extends Drawable {
+        private final Bitmap bitmap;
+        private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        CoverBitmapDrawable(Bitmap bitmap) { this.bitmap = bitmap; }
+        @Override public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            if (bounds.isEmpty() || bitmap.isRecycled()) return;
+            float scale = Math.max((float) bounds.width() / bitmap.getWidth(),
+                (float) bounds.height() / bitmap.getHeight());
+            int sourceWidth = Math.min(bitmap.getWidth(), Math.round(bounds.width() / scale));
+            int sourceHeight = Math.min(bitmap.getHeight(), Math.round(bounds.height() / scale));
+            int left = (bitmap.getWidth() - sourceWidth) / 2;
+            int top = (bitmap.getHeight() - sourceHeight) / 2;
+            canvas.drawBitmap(bitmap, new Rect(left, top, left + sourceWidth, top + sourceHeight), bounds, paint);
+        }
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) {
+            paint.setColorFilter(filter); invalidateSelf();
+        }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
     private final ViewGroup host;
     private final Map<String, View> views = new HashMap<>();
@@ -328,7 +378,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 field.addView(create(child), new FrameLayout.LayoutParams(-1, -2));
             view = field;
         } else if (component instanceof LinearComponent container) {
-            LinearLayout layout = new LinearLayout(host.getContext());
+            LinearLayout layout = new BoundedLinearLayout(host.getContext(), container.props());
             if (container.props().getOnClick() != null)
                 layout.setOnClickListener(v -> container.props().getOnClick().run());
             layout.setOrientation(component instanceof Row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
@@ -343,7 +393,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 case END -> Gravity.END;
             };
             layout.setGravity(verticalGravity | horizontalGravity);
-            layout.setBackgroundColor(color(container.props().getBgColor() == null ? ThemeManager.theme().colors().background() : container.props().getBgColor()));
+            styleLayoutBackground(layout, container, ThemeManager.theme());
             int padding = dp(container.props().getPadding());
             layout.setPadding(padding, padding, padding, padding);
             for (Component child : container.children()) {
@@ -503,7 +553,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             } else if (component instanceof MenuBar menuBar && view instanceof Toolbar toolbar)
                 AndroidMenuBar.applyStyle(toolbar, menuBar, theme);
             else if (component instanceof LinearComponent layout)
-                view.setBackgroundColor(color(layout.props().getBgColor() == null ? theme.colors().background() : layout.props().getBgColor()));
+                styleLayoutBackground(view, layout, theme);
             else if (view instanceof android.widget.ProgressBar progress)
                 progress.setProgressTintList(ColorStateList.valueOf(color(theme.colors().primary())));
         });
@@ -631,6 +681,35 @@ public final class AndroidNativeBridge implements NativeBridge {
                 ? theme.colors().border() : props.getBorderColor()));
             field.setBackground(shape);
         }
+    }
+
+    private void styleLayoutBackground(View view, LinearComponent layout, ThemeInterface theme) {
+        if (layout.props() instanceof ContainerProps container) {
+            if (container.getBgImage() != null) {
+                if (view.getBackground() instanceof CoverBitmapDrawable) return;
+                try (InputStream stream = container.getClass().getResourceAsStream(container.getBgImage())) {
+                    if (stream != null) {
+                        Bitmap bitmap = BitmapFactory.decodeStream(stream);
+                        if (bitmap != null) {
+                            view.setBackground(new CoverBitmapDrawable(bitmap));
+                            return;
+                        }
+                    }
+                } catch (java.io.IOException error) {
+                    throw new IllegalStateException("Could not load container background", error);
+                }
+            }
+            if (container.isThemeBackground()) {
+                view.setBackgroundColor(color(theme.colors().background()));
+                return;
+            }
+            if (container.isThemeSurface()) {
+                view.setBackgroundColor(color(theme.colors().surface()));
+                return;
+            }
+        }
+        view.setBackgroundColor(color(layout.props().getBgColor() == null
+            ? theme.colors().background() : layout.props().getBgColor()));
     }
 
     private int imeAction(Input input) {

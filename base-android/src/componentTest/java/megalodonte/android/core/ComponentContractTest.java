@@ -83,14 +83,19 @@ public final class ComponentContractTest {
                 "Row spacing and padding must be retained");
         rowProps.getOnClick().run();
         require(layoutClicks[0] == 1, "Layout callback must be retained");
-        rowProps.rightHorizontally().bottomVertically();
+        rowProps.rightHorizontally().bottomVertically().minWidth(80).maxWidth(240).maxHeight(160);
         require(rowProps.getHorizontalAlignment() == megalodonte.props.LayoutProps.HorizontalAlignment.END
-                        && rowProps.getVerticalAlignment() == megalodonte.props.LayoutProps.VerticalAlignment.BOTTOM,
+                        && rowProps.getVerticalAlignment() == megalodonte.props.LayoutProps.VerticalAlignment.BOTTOM
+                        && rowProps.getMinWidth() == 80 && rowProps.getMaxWidth() == 240
+                        && rowProps.getMaxHeight() == 160,
                 "Row alignment must retain the last requested gravity");
         require(new ColumnProps() instanceof megalodonte.contracts.ColumnPropsContract<?>,
                 "Column props must implement the shared contract");
-        require(new ContainerProps() instanceof megalodonte.contracts.ContainerPropsContract<?>,
-                "Container props must implement the shared contract");
+        ContainerProps containerProps = new ContainerProps().themeSurface().bgImage("/background.png");
+        require(containerProps instanceof megalodonte.contracts.ContainerPropsContract<?>
+                        && containerProps.isThemeSurface()
+                        && "/background.png".equals(containerProps.getBgImage()),
+                "Container theme and image props must implement the shared contract");
 
         InputProps inputProps = new InputProps()
                 .label("Username")
