@@ -62,11 +62,12 @@ public final class ComponentContractTest {
                 "Text tone must use the shared theme role");
 
         State<String> buttonBackground = State.of("#123456");
-        ButtonProps buttonProps = new ButtonProps().bgColor(buttonBackground).outlined();
+        ButtonProps buttonProps = new ButtonProps().bgColor(buttonBackground).outlined().iconOnRight();
         require(buttonProps instanceof megalodonte.contracts.ButtonPropsContract<?>,
                 "Android button props must implement the shared contract");
         require(buttonProps.getBgColorState() == buttonBackground,
                 "Button background must retain the reactive state");
+        require(buttonProps.isIconOnRight(), "Button must retain right-side icon placement");
         State<Integer> buttonSize = State.of(16);
         State<String> buttonColor = State.of("#ABCDEF");
         require(buttonProps.fontSize(buttonSize).textColor(buttonColor).bold().fontFamily("sans-serif")

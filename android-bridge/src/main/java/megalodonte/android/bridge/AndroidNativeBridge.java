@@ -1382,6 +1382,11 @@ public final class AndroidNativeBridge implements NativeBridge {
         String weight = p.getFontWeightState() == null ? p.getFontWeight() : p.getFontWeightState().get();
         Typeface typeface = family == null || family.isBlank() ? Typeface.DEFAULT : Typeface.create(family, Typeface.NORMAL);
         b.setTypeface(typeface, "bold".equalsIgnoreCase(weight) ? Typeface.BOLD : Typeface.NORMAL);
+        if (p.isIconOnRight()) {
+            Drawable[] drawables = b.getCompoundDrawablesRelative();
+            if (drawables[0] != null && drawables[2] == null)
+                b.setCompoundDrawablesRelative(drawables[2], drawables[1], drawables[0], drawables[3]);
+        }
 
         // O Button nativo vem com caixa alta, sombra e minHeight/minWidth próprios;
         // sem isso o padding não manda no tamanho, como acontece no JavaFX.

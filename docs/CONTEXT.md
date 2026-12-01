@@ -134,6 +134,9 @@ mede células fixas e calcula a quantidade de colunas durante cada layout.
 `SimpleTable<T>` recebe colunas tipadas e `ReadableState<List<T>>`, suporta
 paginação local, seleção e toque duplo. `SimpleTableProps` controla limites,
 cabeçalho, zebra, seleção, foco, separadores, fundo e borda no renderer Android.
+O inventário das classes concretas de props desktop foi encerrado em 2026-12-01.
+`ButtonProps.iconOnRight()` também existe no Android e move o drawable inicial
+para o lado final quando o botão possuir um ícone nativo.
 No Android, a cor de fundo reativa do botão é observada enquanto montado;
 `ImageProps` controla tamanho e preservação de proporção. O inventário integral
 das props desktop e os testes visuais dos adaptadores ainda são pendentes.

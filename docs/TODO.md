@@ -29,9 +29,10 @@
 - [ ] Validar especificamente em API 35, incluindo rotação/layouts/acessibilidade.
 - [x] Unificar os contratos básicos de `Component`, `Ref` e `ScreenComponent`
   entre Desktop e Android (2026-11-18).
-- [ ] Unificar contratos de props e eventos por método.
+- [x] Unificar por método todas as classes concretas de props desktop/Android (2026-12-01).
+- [ ] Unificar os contratos de eventos ainda específicos de plataforma.
 - [x] Criar `TextPropsContract` neutro no núcleo e implementar os métodos de texto no Android (2026-11-30).
-- [ ] Ampliar contratos de botão, imagem e input e criar contratos para layout e demais props após inventário completo de tipos e semântica.
+- [x] Ampliar contratos de botão, imagem, input, layouts, seleção, data, card, canvas, fluxos e tabela após inventário completo (2026-12-01).
 - [x] Criar contratos iniciais para botão, imagem e input, com implementações Android e desktop (2026-11-30).
 - [x] Criar contratos iniciais de layout, Row, Column e Container, incluindo onClick em layout Android (2026-11-30).
 - [x] Aceitar `TextProps.fontSize(State<Integer>)` e `fontSize(ReadableState<Integer>)` no Android, com atualização da TextView e descarte da assinatura na desmontagem (2026-11-30).
@@ -55,10 +56,13 @@
 - [x] List rendering reativo (`ForEach`, `items(ReadableState<List<T>>, ...)`) e descarte da subárvore anterior.
 - [x] `Ref<T>` e `Component.ref(...)` no `base-android`, com teste de contrato JVM (2026-11-15).
 - [ ] Reconciliação por identidade e preservação de foco/estado de views em listas reativas.
-- [ ] TableModel/seleção/paginação/exportação comuns e renderer Android.
-- [ ] Select/DatePicker/Image/Icon/CurrencyInput e fontes/recursos.
+- [x] SimpleTable tipada com seleção, paginação e renderer Android (2026-12-01).
+- [ ] Unificar TableModel, exportação, edição e multisseleção entre plataformas.
+- [x] Portar Select, DatePicker e Image com props nativas (2026-12-01).
+- [ ] Portar Icon, CurrencyInput e fontes/recursos avançados.
 - [x] `MenuBar` nativa com título, subtítulo, cores, grupos e overflow (2026-11-18).
-- [ ] Modal/Stack/Grid/Flow/Canva/TextFlow, animações e props avançadas.
+- [x] Portar GridFlow, FlowRow e Canva com props nativas (2026-12-01).
+- [ ] Portar Modal, Stack, TextFlow e animações.
 - [x] Remover o wrapper `megalodonte-reactivity-portable` e compilar os fontes
   neutros diretamente em `megalodonte-base-android` (2026-11-18).
 - [ ] Versionar a migração antes de distribuição externa.
@@ -95,8 +99,10 @@
 
 - [x] Extrair estado publicável (workspace usa includeBuild; artefatos também publicam em Maven).
 - [x] Definir contratos compartilhados de componente, referência e tela com o backend JavaFX (2026-11-18).
-- [ ] Definir contratos compartilhados de props e eventos com o backend JavaFX.
+- [x] Definir contratos compartilhados para todas as props concretas equivalentes (2026-12-01).
+- [ ] Definir contratos compartilhados de eventos restantes com o backend JavaFX.
 - [x] Adicionar observe/unsubscribe e remover bindings ao fechar.
 - [ ] Adicionar testes instrumentados do renderer e da Activity.
-- [ ] Evoluir atualização da árvore, props/temas e componentes além de Text/Button/Container.
+- [x] Evoluir props/temas e componentes além de Text/Button/Container (2026-12-01).
+- [ ] Evoluir atualização/reconciliação da árvore preservando identidade e foco.
 - [ ] Avaliar navegação e eventual fila assíncrona após estabilizar o contrato inicial.

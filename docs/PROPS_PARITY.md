@@ -5,6 +5,11 @@ Inventário de `megalodonte-components-desktop` comparado com o Android em
 nativa, além de compilar. Tipos ligados a JavaFX exigem um equivalente Android;
 um método vazio não representa paridade.
 
+Em 2026-12-01, todas as classes concretas `*Props` do artefato desktop possuem
+uma implementação Android equivalente e todos os métodos públicos de configuração
+foram inventariados. `Props` e `TextComponentProps` são bases abstratas JavaFX;
+no Android, seu comportamento está em `LayoutProps` e `TextProps`.
+
 | Família desktop | Estado Android | Trabalho restante |
 | --- | --- | --- |
 | TextProps / TextComponentProps | Texto, botão, input e checkbox aplicam tamanho, peso, cor, família e estados reativos; texto e input aplicam tom | Testar os efeitos e o descarte no dispositivo |

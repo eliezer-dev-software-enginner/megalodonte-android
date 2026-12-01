@@ -21,6 +21,7 @@ public class ButtonProps extends TextProps implements megalodonte.contracts.Butt
     private String bgColor, borderColor;
     private int borderWidth, borderRadius;
     private int paddingTop = UNSET, paddingRight = UNSET, paddingDown = UNSET, paddingLeft = UNSET;
+    private boolean iconOnRight;
 
     @Override public ButtonProps fontSize(int value) { super.fontSize(value); return this; }
     @Override public ButtonProps fontSize(ReadableState<Integer> state) { super.fontSize(state); return this; }
@@ -65,6 +66,8 @@ public class ButtonProps extends TextProps implements megalodonte.contracts.Butt
     public ButtonProps borderColor(String c) { borderColor = c; return this; }
     public ButtonProps borderWidth(int w) { borderWidth = w; return this; }
     public ButtonProps borderRadius(int r) { borderRadius = r; return this; }
+    public ButtonProps iconOnRight() { iconOnRight = true; return this; }
+    public boolean isIconOnRight() { return iconOnRight; }
 
     public ButtonProps paddingAll(int u) { paddingTop = paddingRight = paddingDown = paddingLeft = u; return this; }
     public ButtonProps paddingTop(int u) { paddingTop = u; return this; }
