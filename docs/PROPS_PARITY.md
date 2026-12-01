@@ -17,7 +17,8 @@ um método vazio não representa paridade.
 | SelectProps | Controle tipado com busca nativa, dimensões, borda, padding, tom e texto reativo | Testar filtro, popup e estados no dispositivo; seleção de objetos tipados ainda não portada |
 | CardProps | Card nativo com conteúdo, dimensões, padding, borda, fundo e elevação | Testar aparência e comportamento de preenchimento no dispositivo |
 | CanvaProps | Superfície nativa com filhos posicionados, limites, clique, fundo e borda | Testar posicionamento e medição no dispositivo |
-| FlowRowProps / GridFlowProps | Componentes e props ausentes | Criar componentes nativos e aplicar props de layout e aparência |
+| FlowRowProps | Layout nativo mede filhos, quebra linhas, aplica espaçamento, alinhamento, fundo e clique | Testar redimensionamento e conteúdo heterogêneo no dispositivo |
+| GridFlowProps | Grid nativo mede células fixas, quebra linhas e aplica espaçamento/alinhamento | Testar diferentes larguras e listas grandes no dispositivo |
 | SimpleTableProps | Tabela JSONC experimental, sem componente/props Java equivalente | Definir modelo e portar aparência, seleção e linhas |
 
 `TextTone` tem o mesmo nome e valores em cada artefato de plataforma. Ele não

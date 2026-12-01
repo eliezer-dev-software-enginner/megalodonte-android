@@ -165,6 +165,23 @@ public final class ComponentContractTest {
                         && canva.placements().size() == 1
                         && canva.placements().get(0).x() == 20,
                 "Canva must preserve the native child's absolute placement");
+        megalodonte.props.FlowRowProps flowProps = new megalodonte.props.FlowRowProps()
+                .spacingOf(8).verticalSpacing(12).fillWidth().centerHorizontally();
+        megalodonte.components.layout_components.FlowRow flow =
+                new megalodonte.components.layout_components.FlowRow(flowProps)
+                .children(new Text("One"), new Text("Two"));
+        require(flowProps instanceof megalodonte.contracts.FlowRowPropsContract<?>
+                        && flow.children().size() == 2 && flowProps.getVerticalSpacing() == 12
+                        && flowProps.hasFillWidth(),
+                "FlowRow must retain wrapping spacing and children");
+        megalodonte.props.GridFlowProps gridProps = new megalodonte.props.GridFlowProps()
+                .tileSize(100, 60).spacingOf(6).minWidth(100).centerHorizontally();
+        megalodonte.components.GridFlow grid = new megalodonte.components.GridFlow(gridProps)
+                .child(new Text("One")).child(new Text("Two"));
+        require(gridProps instanceof megalodonte.contracts.GridFlowPropsContract<?>
+                        && grid.children().size() == 2 && gridProps.getTileWidth() == 100
+                        && gridProps.getSpacingHorizontal() == 6,
+                "GridFlow must retain fixed cell props and children");
 
         int[] keyboardCalls = {0};
         int[] defaultCalls = {0};

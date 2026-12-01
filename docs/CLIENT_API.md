@@ -245,6 +245,8 @@ ordem em inglês.
 | `DatePicker` / `DatePickerProps` | Estado ISO com formatação, locale, edição e `State<LocalDate>` opcional; toque longo abre o calendário quando editável |
 | `Card` / `CardProps` | Um filho, fundo e borda do tema, padding, tamanho e elevação nativa |
 | `Canva` / `CanvaProps` | Filhos em coordenadas absolutas, dimensões, clique, fundo e borda nativa |
+| `FlowRow` / `FlowRowProps` | Filhos horizontais com quebra de linha, espaçamentos e alinhamento |
+| `GridFlow` / `GridFlowProps` | Células fixas com quebra conforme a largura, espaçamentos e alinhamento |
 
 Os nomes/imports preservam a experiência clássica nesse subconjunto. As classes
 Android substituem as implementações JavaFX e não devem ser combinadas com os

@@ -128,6 +128,9 @@ ele muda.
 `Canva` mantém cada filho com coordenadas absolutas em unidades escaláveis. A
 bridge usa `FrameLayout`, aplica limites de medição, padding, clique, fundo e
 borda definidos em `CanvaProps`.
+`FlowRow` usa um `ViewGroup` que mede os filhos e quebra linhas pela largura
+disponível, com espaçamentos horizontal e vertical independentes. `GridFlow`
+mede células fixas e calcula a quantidade de colunas durante cada layout.
 No Android, a cor de fundo reativa do botão é observada enquanto montado;
 `ImageProps` controla tamanho e preservação de proporção. O inventário integral
 das props desktop e os testes visuais dos adaptadores ainda são pendentes.

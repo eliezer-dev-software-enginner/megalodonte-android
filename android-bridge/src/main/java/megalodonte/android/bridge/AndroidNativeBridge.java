@@ -57,6 +57,7 @@ import megalodonte.components.Button;
 import megalodonte.components.layout_components.LinearComponent;
 import megalodonte.components.layout_components.Row;
 import megalodonte.components.layout_components.Canva;
+import megalodonte.components.layout_components.FlowRow;
 import megalodonte.components.inputs.Input;
 import megalodonte.components.Checkbox;
 import megalodonte.components.Switch;
@@ -65,6 +66,7 @@ import megalodonte.components.Scroll;
 import megalodonte.components.Select;
 import megalodonte.components.DatePicker;
 import megalodonte.components.Card;
+import megalodonte.components.GridFlow;
 import megalodonte.components.Image;
 import megalodonte.components.MenuBar;
 import megalodonte.props.ButtonProps;
@@ -74,6 +76,8 @@ import megalodonte.props.SelectProps;
 import megalodonte.props.DatePickerProps;
 import megalodonte.props.CardProps;
 import megalodonte.props.CanvaProps;
+import megalodonte.props.FlowRowProps;
+import megalodonte.props.GridFlowProps;
 import megalodonte.v2.Show;
 import megalodonte.v2.ForEach;
 import megalodonte.base.state.State;
@@ -176,6 +180,98 @@ public final class AndroidNativeBridge implements NativeBridge {
             if (mode == View.MeasureSpec.EXACTLY && size <= limit) return spec;
             return View.MeasureSpec.makeMeasureSpec(mode == View.MeasureSpec.UNSPECIFIED
                 ? limit : Math.min(size, limit), View.MeasureSpec.AT_MOST);
+        }
+    }
+    private final class FlowLayout extends ViewGroup {
+        private final FlowRowProps props;
+        FlowLayout(Context context, FlowRowProps props) { super(context); this.props = props; }
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int widthLimit = View.MeasureSpec.getMode(widthSpec) == View.MeasureSpec.UNSPECIFIED
+                ? Integer.MAX_VALUE : View.MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+            int hGap = dp(props.getSpacing());
+            int vGap = Math.round((float) (props.getVerticalSpacing() * getResources().getDisplayMetrics().density));
+            int rowWidth = 0, rowHeight = 0, usedWidth = 0, usedHeight = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View child = getChildAt(i);
+                measureChild(child, widthSpec, heightSpec);
+                int needed = (rowWidth == 0 ? 0 : hGap) + child.getMeasuredWidth();
+                if (rowWidth > 0 && rowWidth + needed > widthLimit) {
+                    usedWidth = Math.max(usedWidth, rowWidth);
+                    usedHeight += rowHeight + vGap;
+                    rowWidth = 0; rowHeight = 0; needed = child.getMeasuredWidth();
+                }
+                rowWidth += needed;
+                rowHeight = Math.max(rowHeight, child.getMeasuredHeight());
+            }
+            usedWidth = Math.max(usedWidth, rowWidth);
+            usedHeight += rowHeight;
+            setMeasuredDimension(resolveSize(usedWidth + getPaddingLeft() + getPaddingRight(), widthSpec),
+                resolveSize(usedHeight + getPaddingTop() + getPaddingBottom(), heightSpec));
+        }
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            int available = right - left - getPaddingLeft() - getPaddingRight();
+            int hGap = dp(props.getSpacing());
+            int vGap = Math.round((float) (props.getVerticalSpacing() * getResources().getDisplayMetrics().density));
+            int x = 0, y = getPaddingTop(), rowHeight = 0;
+            List<View> row = new ArrayList<>();
+            for (int i = 0; i <= getChildCount(); i++) {
+                View child = i < getChildCount() ? getChildAt(i) : null;
+                int needed = child == null ? Integer.MAX_VALUE
+                    : (row.isEmpty() ? 0 : hGap) + child.getMeasuredWidth();
+                if (!row.isEmpty() && (child == null || x + needed > available)) {
+                    int rowWidth = x;
+                    int rowX = getPaddingLeft() + (props.isCenterHorizontal() ? Math.max(0, (available - rowWidth) / 2) : 0);
+                    for (View item : row) {
+                        item.layout(rowX, y, rowX + item.getMeasuredWidth(), y + item.getMeasuredHeight());
+                        rowX += item.getMeasuredWidth() + hGap;
+                    }
+                    y += rowHeight + vGap; row.clear(); x = 0; rowHeight = 0;
+                }
+                if (child != null) {
+                    x += (row.isEmpty() ? 0 : hGap) + child.getMeasuredWidth();
+                    rowHeight = Math.max(rowHeight, child.getMeasuredHeight());
+                    row.add(child);
+                }
+            }
+        }
+    }
+    private final class TileLayout extends ViewGroup {
+        private final GridFlowProps props;
+        TileLayout(Context context, GridFlowProps props) {
+            super(context); this.props = props;
+            if (props.getMinWidth() > 0) setMinimumWidth(dimension(props.getMinWidth()));
+        }
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int tileWidth = dimension(props.getTileWidth() > 0 ? props.getTileWidth() : 120);
+            int tileHeight = dimension(props.getTileHeight() > 0 ? props.getTileHeight() : 80);
+            int gap = dp(props.getSpacingHorizontal());
+            int width = View.MeasureSpec.getMode(widthSpec) == View.MeasureSpec.UNSPECIFIED
+                ? Math.max(tileWidth, getMinimumWidth()) : View.MeasureSpec.getSize(widthSpec);
+            int contentWidth = Math.max(tileWidth, width - getPaddingLeft() - getPaddingRight());
+            int columns = Math.max(1, (contentWidth + gap) / (tileWidth + gap));
+            int rows = (getChildCount() + columns - 1) / columns;
+            int childWidthSpec = View.MeasureSpec.makeMeasureSpec(tileWidth, View.MeasureSpec.EXACTLY);
+            int childHeightSpec = View.MeasureSpec.makeMeasureSpec(tileHeight, View.MeasureSpec.EXACTLY);
+            for (int i = 0; i < getChildCount(); i++) getChildAt(i).measure(childWidthSpec, childHeightSpec);
+            int desiredHeight = getPaddingTop() + getPaddingBottom() + rows * tileHeight
+                + Math.max(0, rows - 1) * dp(props.getSpacingVertical());
+            setMeasuredDimension(resolveSize(width, widthSpec), resolveSize(desiredHeight, heightSpec));
+        }
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            if (getChildCount() == 0) return;
+            int tileWidth = getChildAt(0).getMeasuredWidth(), tileHeight = getChildAt(0).getMeasuredHeight();
+            int hGap = dp(props.getSpacingHorizontal()), vGap = dp(props.getSpacingVertical());
+            int contentWidth = right - left - getPaddingLeft() - getPaddingRight();
+            int columns = Math.max(1, (contentWidth + hGap) / (tileWidth + hGap));
+            int usedWidth = Math.min(columns, getChildCount()) * tileWidth
+                + Math.max(0, Math.min(columns, getChildCount()) - 1) * hGap;
+            int startX = getPaddingLeft() + (props.isCenterHorizontal() ? Math.max(0, (contentWidth - usedWidth) / 2) : 0);
+            for (int i = 0; i < getChildCount(); i++) {
+                int column = i % columns, row = i / columns;
+                int x = startX + column * (tileWidth + hGap);
+                int y = getPaddingTop() + row * (tileHeight + vGap);
+                getChildAt(i).layout(x, y, x + tileWidth, y + tileHeight);
+            }
         }
     }
     private final ViewGroup host;
@@ -321,6 +417,15 @@ public final class AndroidNativeBridge implements NativeBridge {
             surface.setLayoutParams(new ViewGroup.LayoutParams(
                 dimension(canva.props().getWidth()), dimension(canva.props().getHeight())));
             view = surface;
+        } else if (component instanceof FlowRow flow) {
+            FlowLayout layout = new FlowLayout(host.getContext(), flow.props());
+            styleFlowRow(layout, flow.props(), ThemeManager.theme());
+            for (Component child : flow.children()) layout.addView(create(child));
+            view = layout;
+        } else if (component instanceof GridFlow grid) {
+            TileLayout layout = new TileLayout(host.getContext(), grid.props());
+            for (Component child : grid.children()) layout.addView(create(child));
+            view = layout;
         } else if (component instanceof Image image) {
             JSONObject props = new JSONObject();
             try {
@@ -642,6 +747,10 @@ public final class AndroidNativeBridge implements NativeBridge {
             }
             if (component instanceof Canva canva) {
                 styleCanva(view, canva.props(), theme);
+                return;
+            }
+            if (component instanceof FlowRow flow) {
+                styleFlowRow(view, flow.props(), theme);
                 return;
             }
             if (view instanceof TextView nativeText) {
@@ -985,6 +1094,18 @@ public final class AndroidNativeBridge implements NativeBridge {
         surface.setBackground(background);
         int padding = dp(props.getPadding());
         surface.setPadding(padding, padding, padding, padding);
+    }
+
+    private void styleFlowRow(View surface, FlowRowProps props, ThemeInterface theme) {
+        surface.setBackgroundColor(color(props.getBgColor() == null
+            ? theme.colors().background() : props.getBgColor()));
+        int padding = dp(props.getPadding());
+        surface.setPadding(padding, padding, padding, padding);
+        if (props.getOnClick() != null) surface.setOnClickListener(ignored -> props.getOnClick().run());
+        ViewGroup.LayoutParams params = surface.getLayoutParams();
+        if (params == null) params = new ViewGroup.LayoutParams(
+            props.hasFillWidth() ? -1 : dimension(props.getWidth()), dimension(props.getHeight()));
+        surface.setLayoutParams(params);
     }
 
     private void styleInput(EditText field,
