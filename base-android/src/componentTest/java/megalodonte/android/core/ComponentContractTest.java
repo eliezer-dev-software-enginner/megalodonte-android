@@ -182,6 +182,18 @@ public final class ComponentContractTest {
                         && grid.children().size() == 2 && gridProps.getTileWidth() == 100
                         && gridProps.getSpacingHorizontal() == 6,
                 "GridFlow must retain fixed cell props and children");
+        megalodonte.props.SimpleTableProps tableProps = new megalodonte.props.SimpleTableProps()
+                .maxWidth(640).maxHeight(480).striped(true)
+                .headerBgColor("#112233").rowEvenColor("#FFFFFF")
+                .selectionColor("#445566").separatorColor("#778899").headerHeight(44);
+        State<java.util.List<String>> tableData = State.of(java.util.List.of("One", "Two", "Three"));
+        megalodonte.components.SimpleTable<String> table = new megalodonte.components.SimpleTable<String>(tableProps)
+                .fromData(tableData).paginate(2);
+        table.header().columns().column("Value", value -> value).build();
+        require(tableProps instanceof megalodonte.contracts.SimpleTablePropsContract<?>
+                        && table.columns().size() == 1 && table.visibleItems().size() == 2
+                        && table.totalPages() == 2 && tableProps.getHeaderHeight() == 44,
+                "SimpleTable must retain columns, pagination and all appearance props");
 
         int[] keyboardCalls = {0};
         int[] defaultCalls = {0};

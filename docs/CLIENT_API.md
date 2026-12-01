@@ -247,6 +247,7 @@ ordem em inglês.
 | `Canva` / `CanvaProps` | Filhos em coordenadas absolutas, dimensões, clique, fundo e borda nativa |
 | `FlowRow` / `FlowRowProps` | Filhos horizontais com quebra de linha, espaçamentos e alinhamento |
 | `GridFlow` / `GridFlowProps` | Células fixas com quebra conforme a largura, espaçamentos e alinhamento |
+| `SimpleTable<T>` / `SimpleTableProps` | Colunas tipadas, dados reativos, paginação, seleção/toque duplo e aparência completa |
 
 Os nomes/imports preservam a experiência clássica nesse subconjunto. As classes
 Android substituem as implementações JavaFX e não devem ser combinadas com os

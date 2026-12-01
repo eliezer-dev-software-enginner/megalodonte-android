@@ -45,6 +45,7 @@
 - [x] Adicionar Card e `CardProps` nativos ao Android (2026-11-30).
 - [x] Adicionar Canva e `CanvaProps` nativos ao Android (2026-12-01).
 - [x] Adicionar FlowRow/GridFlow e suas props nativas ao Android (2026-12-01).
+- [x] Adicionar SimpleTable tipada e todas as `SimpleTableProps` ao Android (2026-12-01).
 - [ ] Testar no renderer Android as mudanças reativas de texto e botão, o descarte de assinaturas, estilos de imagem e eventos de layout.
 - [x] Compartilhar contratos iniciais de condição e lista entre desktop e Android (`ConditionalContent` e `ForEachState`, 2026-11-18).
 - [ ] Espalhar os contratos neutros já iniciados por props, router e demais bibliotecas, criando artefatos Android separados quando a fronteira estabilizar.

@@ -13,6 +13,7 @@ import android.widget.TextView;
 import android.widget.EditText;
 import android.widget.CheckBox;
 import android.widget.ScrollView;
+import android.widget.HorizontalScrollView;
 import android.widget.FrameLayout;
 import android.widget.Toolbar;
 import android.widget.Spinner;
@@ -67,6 +68,7 @@ import megalodonte.components.Select;
 import megalodonte.components.DatePicker;
 import megalodonte.components.Card;
 import megalodonte.components.GridFlow;
+import megalodonte.components.SimpleTable;
 import megalodonte.components.Image;
 import megalodonte.components.MenuBar;
 import megalodonte.props.ButtonProps;
@@ -78,6 +80,7 @@ import megalodonte.props.CardProps;
 import megalodonte.props.CanvaProps;
 import megalodonte.props.FlowRowProps;
 import megalodonte.props.GridFlowProps;
+import megalodonte.props.SimpleTableProps;
 import megalodonte.v2.Show;
 import megalodonte.v2.ForEach;
 import megalodonte.base.state.State;
@@ -274,6 +277,22 @@ public final class AndroidNativeBridge implements NativeBridge {
             }
         }
     }
+    private final class BoundedTableScroll extends ScrollView {
+        private final SimpleTableProps props;
+        BoundedTableScroll(Context context, SimpleTableProps props) { super(context); this.props = props; }
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            if (props.getMaxWidth() != null) widthSpec = cap(widthSpec, dimension(props.getMaxWidth()));
+            if (props.getMaxHeight() != null) heightSpec = cap(heightSpec, dimension(props.getMaxHeight()));
+            super.onMeasure(widthSpec, heightSpec);
+        }
+        private int cap(int spec, int limit) {
+            int size = View.MeasureSpec.getSize(spec);
+            int mode = View.MeasureSpec.getMode(spec);
+            if (mode == View.MeasureSpec.EXACTLY && size <= limit) return spec;
+            return View.MeasureSpec.makeMeasureSpec(mode == View.MeasureSpec.UNSPECIFIED
+                ? limit : Math.min(size, limit), View.MeasureSpec.AT_MOST);
+        }
+    }
     private final ViewGroup host;
     private final Map<String, View> views = new HashMap<>();
     private final Map<String, EditText> inputFields = new HashMap<>();
@@ -281,6 +300,8 @@ public final class AndroidNativeBridge implements NativeBridge {
     private final Map<String, Component> components = new HashMap<>();
     private final Map<String, ListBlock> listBlocks = new HashMap<>();
     private final Map<String, List<Runnable>> componentCleanup = new HashMap<>();
+    private final Map<String, LinearLayout> tableRows = new HashMap<>();
+    private final Map<String, Object> tableSelection = new HashMap<>();
     private final Set<View> listAnchors = Collections.newSetFromMap(new IdentityHashMap<>());
     private Consumer<Event> events;
     private final Set<String> updating = new HashSet<>();
@@ -426,6 +447,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             TileLayout layout = new TileLayout(host.getContext(), grid.props());
             for (Component child : grid.children()) layout.addView(create(child));
             view = layout;
+        } else if (component instanceof SimpleTable<?> table) {
+            view = createSimpleTable(table, cleanup);
         } else if (component instanceof Image image) {
             JSONObject props = new JSONObject();
             try {
@@ -701,6 +724,8 @@ public final class AndroidNativeBridge implements NativeBridge {
         views.remove(component.bridgeId());
         inputFields.remove(component.bridgeId());
         inputLayouts.remove(component.bridgeId());
+        tableRows.remove(component.bridgeId());
+        tableSelection.remove(component.bridgeId());
         List<Runnable> cleanup = componentCleanup.remove(component.bridgeId());
         if (cleanup != null) cleanup.forEach(Runnable::run);
     }
@@ -751,6 +776,12 @@ public final class AndroidNativeBridge implements NativeBridge {
             }
             if (component instanceof FlowRow flow) {
                 styleFlowRow(view, flow.props(), theme);
+                return;
+            }
+            if (component instanceof SimpleTable<?> table) {
+                LinearLayout rows = tableRows.get(id);
+                if (rows != null) populateSimpleTable(table, rows, theme);
+                styleSimpleTable(view, table.props(), theme);
                 return;
             }
             if (view instanceof TextView nativeText) {
@@ -826,6 +857,8 @@ public final class AndroidNativeBridge implements NativeBridge {
         views.clear();
         inputFields.clear();
         inputLayouts.clear();
+        tableRows.clear();
+        tableSelection.clear();
         components.clear();
         host.removeAllViews();
     }
@@ -1107,6 +1140,124 @@ public final class AndroidNativeBridge implements NativeBridge {
             props.hasFillWidth() ? -1 : dimension(props.getWidth()), dimension(props.getHeight()));
         surface.setLayoutParams(params);
     }
+
+    private View createSimpleTable(SimpleTable<?> table, List<Runnable> cleanup) {
+        BoundedTableScroll vertical = new BoundedTableScroll(host.getContext(), table.props());
+        vertical.setFillViewport(true);
+        HorizontalScrollView horizontal = new HorizontalScrollView(host.getContext());
+        LinearLayout rows = new LinearLayout(host.getContext());
+        rows.setOrientation(LinearLayout.VERTICAL);
+        horizontal.addView(rows, new HorizontalScrollView.LayoutParams(-2, -2));
+        vertical.addView(horizontal, new ScrollView.LayoutParams(-1, -2));
+        tableRows.put(table.bridgeId(), rows);
+        populateSimpleTable(table, rows, ThemeManager.theme());
+        if (table.data() != null) {
+            Subscription subscription = table.data().observe(items -> {
+                Runnable update = () -> populateSimpleTable(table, rows, ThemeManager.theme());
+                if (Looper.myLooper() == Looper.getMainLooper()) update.run(); else rows.post(update);
+            });
+            cleanup.add(subscription::close);
+        }
+        styleSimpleTable(vertical, table.props(), ThemeManager.theme());
+        return vertical;
+    }
+
+    private void populateSimpleTable(SimpleTable<?> table, LinearLayout rows, ThemeInterface theme) {
+        rows.removeAllViews();
+        rows.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        GradientDrawable divider = new GradientDrawable();
+        divider.setColor(color(table.props().getSeparatorColor() == null
+            ? theme.colors().border() : table.props().getSeparatorColor()));
+        divider.setSize(1, dp(1));
+        rows.setDividerDrawable(divider);
+        rows.addView(simpleTableRow(table, null, -1, true, theme));
+        List<?> items = table.visibleItems();
+        for (int i = 0; i < items.size(); i++) rows.addView(simpleTableRow(table, items.get(i), i, false, theme));
+    }
+
+    private View simpleTableRow(SimpleTable<?> table, Object item, int index, boolean header, ThemeInterface theme) {
+        LinearLayout row = new LinearLayout(host.getContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        String background = header
+            ? valueOr(table.props().getHeaderBgColor(), theme.colors().surface())
+            : tableSelection.get(table.bridgeId()) == item
+                ? valueOr(table.props().getSelectionColor(), theme.colors().selection())
+                : index % 2 == 0 || !table.props().isStriped()
+                    ? valueOr(table.props().getRowEvenColor(), theme.colors().surface())
+                    : valueOr(table.props().getRowOddColor(), theme.colors().background());
+        row.setBackgroundColor(color(background));
+        List<? extends SimpleTable.Column<?>> columns = table.columns();
+        for (SimpleTable.Column<?> column : columns) {
+            TextView cell = new TextView(host.getContext());
+            String text;
+            if (header) text = column.title();
+            else {
+                Object value = tableValue(column, item);
+                text = value == null ? "" : value.toString();
+            }
+            cell.setText(text);
+            cell.setTextColor(color(header
+                ? valueOr(table.props().getHeaderTextColor(), theme.colors().textSecondary())
+                : valueOr(table.props().getRowTextColor(), theme.colors().textPrimary())));
+            cell.setTypeface(header ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            cell.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            cell.setPadding(dp(12), dp(8), dp(12), dp(8));
+            int width = column.width() == null ? dp(140) : dimension(column.width());
+            int height = header && table.props().getHeaderHeight() > 0
+                ? dp(table.props().getHeaderHeight()) : -2;
+            row.addView(cell, new LinearLayout.LayoutParams(width, height));
+        }
+        if (!header) {
+            int ripple = color(valueOr(table.props().getRowHoverColor(), theme.colors().hover()));
+            row.setForeground(new RippleDrawable(ColorStateList.valueOf(ripple), null, null));
+            long[] lastClick = {0L};
+            row.setOnClickListener(ignored -> {
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - lastClick[0] < 350) dispatchTableDoubleClick(table, item);
+                lastClick[0] = now;
+                tableSelection.put(table.bridgeId(), item);
+                dispatchTableSelect(table, item);
+                LinearLayout mountedRows = tableRows.get(table.bridgeId());
+                if (mountedRows != null) populateSimpleTable(table, mountedRows, ThemeManager.theme());
+            });
+            row.setFocusable(true);
+            row.setOnFocusChangeListener((ignored, focused) -> {
+                if (focused) row.setBackgroundColor(color(valueOr(table.props().getFocusColor(), theme.colors().focusRing())));
+                else {
+                    LinearLayout mountedRows = tableRows.get(table.bridgeId());
+                    if (mountedRows != null) populateSimpleTable(table, mountedRows, ThemeManager.theme());
+                }
+            });
+        }
+        return row;
+    }
+
+    private Object tableValue(SimpleTable.Column<?> column, Object item) {
+        try { return ((java.util.function.Function<Object, Object>) column.valueExtractor()).apply(item); }
+        catch (RuntimeException error) { return ""; }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void dispatchTableSelect(SimpleTable<?> table, Object item) {
+        ((SimpleTable<Object>) table).dispatchSelect(item);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void dispatchTableDoubleClick(SimpleTable<?> table, Object item) {
+        ((SimpleTable<Object>) table).dispatchDoubleClick(item);
+    }
+
+    private void styleSimpleTable(View table, SimpleTableProps props, ThemeInterface theme) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color(valueOr(props.getBgColor(), theme.colors().background())));
+        background.setCornerRadius(dp(props.getBorderRadius() > 0
+            ? props.getBorderRadius() : theme.border().radiusMd()));
+        if (props.getBorderWidth() > 0)
+            background.setStroke(dp(props.getBorderWidth()), color(valueOr(props.getBorderColor(), theme.colors().border())));
+        table.setBackground(background);
+    }
+
+    private String valueOr(String value, String fallback) { return value == null ? fallback : value; }
 
     private void styleInput(EditText field,
                             com.google.android.material.textfield.TextInputLayout layout,
