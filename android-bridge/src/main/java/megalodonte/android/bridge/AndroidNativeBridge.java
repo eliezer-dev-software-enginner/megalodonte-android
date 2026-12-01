@@ -56,6 +56,7 @@ import megalodonte.components.Text;
 import megalodonte.components.Button;
 import megalodonte.components.layout_components.LinearComponent;
 import megalodonte.components.layout_components.Row;
+import megalodonte.components.layout_components.Canva;
 import megalodonte.components.inputs.Input;
 import megalodonte.components.Checkbox;
 import megalodonte.components.Switch;
@@ -72,6 +73,7 @@ import megalodonte.props.ContainerProps;
 import megalodonte.props.SelectProps;
 import megalodonte.props.DatePickerProps;
 import megalodonte.props.CardProps;
+import megalodonte.props.CanvaProps;
 import megalodonte.v2.Show;
 import megalodonte.v2.ForEach;
 import megalodonte.base.state.State;
@@ -154,6 +156,26 @@ public final class AndroidNativeBridge implements NativeBridge {
                     widthSpec = View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST);
             }
             super.onMeasure(widthSpec, heightSpec);
+        }
+    }
+    private final class BoundedFrameLayout extends FrameLayout {
+        private final CanvaProps props;
+        BoundedFrameLayout(Context context, CanvaProps props) {
+            super(context);
+            this.props = props;
+            if (props.getMinWidth() >= 0) setMinimumWidth(dimension(props.getMinWidth()));
+        }
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            super.onMeasure(cap(widthSpec, props.getMaxWidth()), cap(heightSpec, props.getMaxHeight()));
+        }
+        private int cap(int spec, double maximum) {
+            if (maximum < 0) return spec;
+            int limit = dimension(maximum);
+            int mode = View.MeasureSpec.getMode(spec);
+            int size = View.MeasureSpec.getSize(spec);
+            if (mode == View.MeasureSpec.EXACTLY && size <= limit) return spec;
+            return View.MeasureSpec.makeMeasureSpec(mode == View.MeasureSpec.UNSPECIFIED
+                ? limit : Math.min(size, limit), View.MeasureSpec.AT_MOST);
         }
     }
     private final ViewGroup host;
@@ -275,6 +297,29 @@ public final class AndroidNativeBridge implements NativeBridge {
                     : card.props().hasFixedWidth() ? dp(card.props().getWidth()) : -2,
                 card.props().hasFillHeight() ? -1
                     : card.props().hasFixedHeight() ? dp(card.props().getHeight()) : -2));
+            view = surface;
+        } else if (component instanceof Canva canva) {
+            FrameLayout surface = new BoundedFrameLayout(host.getContext(), canva.props());
+            styleCanva(surface, canva.props(), ThemeManager.theme());
+            if (canva.props().getOnClick() != null)
+                surface.setOnClickListener(ignored -> canva.props().getOnClick().run());
+            for (Canva.Placement placement : canva.placements()) {
+                View childView = create(placement.component());
+                ViewGroup.LayoutParams requested = childView.getLayoutParams();
+                int childWidth = requested == null ? -2 : requested.width;
+                int childHeight = requested == null ? -2 : requested.height;
+                if (placement.component() instanceof LinearComponent childLayout) {
+                    childWidth = dimension(childLayout.props().getWidth());
+                    childHeight = dimension(childLayout.props().getHeight());
+                }
+                FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    childWidth, childHeight);
+                params.leftMargin = Math.round((float) (placement.x() * host.getResources().getDisplayMetrics().density));
+                params.topMargin = Math.round((float) (placement.y() * host.getResources().getDisplayMetrics().density));
+                surface.addView(childView, params);
+            }
+            surface.setLayoutParams(new ViewGroup.LayoutParams(
+                dimension(canva.props().getWidth()), dimension(canva.props().getHeight())));
             view = surface;
         } else if (component instanceof Image image) {
             JSONObject props = new JSONObject();
@@ -593,6 +638,10 @@ public final class AndroidNativeBridge implements NativeBridge {
             }
             if (component instanceof Card card) {
                 styleCard(view, card.props(), theme);
+                return;
+            }
+            if (component instanceof Canva canva) {
+                styleCanva(view, canva.props(), theme);
                 return;
             }
             if (view instanceof TextView nativeText) {
@@ -922,6 +971,20 @@ public final class AndroidNativeBridge implements NativeBridge {
             padding[0] < 0 ? fallback : dp(padding[0]),
             padding[1] < 0 ? fallback : dp(padding[1]),
             padding[2] < 0 ? fallback : dp(padding[2]));
+    }
+
+    private void styleCanva(View surface, CanvaProps props, ThemeInterface theme) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color(props.getBgColor() == null
+            ? theme.colors().background() : props.getBgColor()));
+        background.setCornerRadius(dp(props.getBorderRadius() > 0
+            ? props.getBorderRadius() : theme.border().radiusMd()));
+        if (props.getBorderWidth() > 0)
+            background.setStroke(dp(props.getBorderWidth()), color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()));
+        surface.setBackground(background);
+        int padding = dp(props.getPadding());
+        surface.setPadding(padding, padding, padding, padding);
     }
 
     private void styleInput(EditText field,

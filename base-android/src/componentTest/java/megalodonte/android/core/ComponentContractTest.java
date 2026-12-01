@@ -156,6 +156,15 @@ public final class ComponentContractTest {
                         && card.props() == cardProps && card.children().size() == 1
                         && cardProps.hasFillWidth() && cardProps.hasFixedHeight(),
                 "Native Card must retain its shared props and one child");
+        megalodonte.props.CanvaProps canvaProps = new megalodonte.props.CanvaProps()
+                .width(200).height(120).borderColor("#445566").borderWidth(2);
+        megalodonte.components.layout_components.Canva canva =
+                new megalodonte.components.layout_components.Canva(canvaProps)
+                .child(new Text("Placed"), 20, 12);
+        require(canvaProps instanceof megalodonte.contracts.CanvaPropsContract<?>
+                        && canva.placements().size() == 1
+                        && canva.placements().get(0).x() == 20,
+                "Canva must preserve the native child's absolute placement");
 
         int[] keyboardCalls = {0};
         int[] defaultCalls = {0};

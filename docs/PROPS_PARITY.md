@@ -16,7 +16,8 @@ um método vazio não representa paridade.
 | DatePickerProps | Formatação, locale, edição, dimensões, borda e padding aplicados ao campo Android; `State<LocalDate>` sincroniza com o estado ISO | Testar digitação, diálogo, locale e ciclo de vida no dispositivo |
 | SelectProps | Controle tipado com busca nativa, dimensões, borda, padding, tom e texto reativo | Testar filtro, popup e estados no dispositivo; seleção de objetos tipados ainda não portada |
 | CardProps | Card nativo com conteúdo, dimensões, padding, borda, fundo e elevação | Testar aparência e comportamento de preenchimento no dispositivo |
-| CanvaProps / FlowRowProps / GridFlowProps | Componentes e props ausentes | Criar componentes nativos e aplicar props de layout e aparência |
+| CanvaProps | Superfície nativa com filhos posicionados, limites, clique, fundo e borda | Testar posicionamento e medição no dispositivo |
+| FlowRowProps / GridFlowProps | Componentes e props ausentes | Criar componentes nativos e aplicar props de layout e aparência |
 | SimpleTableProps | Tabela JSONC experimental, sem componente/props Java equivalente | Definir modelo e portar aparência, seleção e linhas |
 
 `TextTone` tem o mesmo nome e valores em cada artefato de plataforma. Ele não

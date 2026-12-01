@@ -125,6 +125,9 @@ digita a data e confirma ao sair do campo; um toque longo abre o calendário.
 `Card` e `CardProps` criam uma superfície nativa de um filho, com padding,
 dimensões, fundo, borda e elevação; o renderer aplica o tema novamente quando
 ele muda.
+`Canva` mantém cada filho com coordenadas absolutas em unidades escaláveis. A
+bridge usa `FrameLayout`, aplica limites de medição, padding, clique, fundo e
+borda definidos em `CanvaProps`.
 No Android, a cor de fundo reativa do botão é observada enquanto montado;
 `ImageProps` controla tamanho e preservação de proporção. O inventário integral
 das props desktop e os testes visuais dos adaptadores ainda são pendentes.
