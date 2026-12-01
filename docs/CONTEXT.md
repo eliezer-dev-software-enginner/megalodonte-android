@@ -1,5 +1,15 @@
 # Contexto do Projeto
 
+## Atualização de 2026-12-01 — drawables declarativos
+
+O cliente Android agora pode declarar `ResourceIcon` por nome de drawable e
+associá-lo a `Button.icon(...)`. A bridge resolve recursos da plataforma
+(`android:drawable/...`) e do aplicativo (`drawable/...`), aplica tamanho,
+descrição acessível, tint e posição sem entregar a view nativa ao código cliente.
+Os artefatos `megalodonte-base-android` e `megalodonte-bridge-android` também têm
+publicação Maven Local própria para bibliotecas consumidoras como
+`disgust-components-android`.
+
 ## Objetivo
 
 Criar o primeiro passo do Megalodonte para Android: texto e botão nativos,

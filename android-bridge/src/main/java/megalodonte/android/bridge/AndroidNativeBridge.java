@@ -15,6 +15,7 @@ import android.widget.CheckBox;
 import android.widget.ScrollView;
 import android.widget.HorizontalScrollView;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.Toolbar;
 import android.widget.Spinner;
 import android.widget.ArrayAdapter;
@@ -71,6 +72,7 @@ import megalodonte.components.GridFlow;
 import megalodonte.components.SimpleTable;
 import megalodonte.components.Image;
 import megalodonte.components.MenuBar;
+import megalodonte.components.ResourceIcon;
 import megalodonte.props.ButtonProps;
 import megalodonte.props.InputProps;
 import megalodonte.props.ContainerProps;
@@ -367,9 +369,16 @@ public final class AndroidNativeBridge implements NativeBridge {
         } else if (component instanceof Button button) {
             android.widget.Button nativeButton = new android.widget.Button(host.getContext());
             nativeButton.setText(button.label());
+            if (button.accessibleLabel() != null) {
+                nativeButton.setContentDescription(button.accessibleLabel());
+            }
             styleButton(nativeButton, button.props(), ThemeManager.theme());
+            styleButtonIcon(nativeButton, button);
             Runnable restyleButton = () -> {
-                Runnable update = () -> styleButton(nativeButton, button.props(), ThemeManager.theme());
+                Runnable update = () -> {
+                    styleButton(nativeButton, button.props(), ThemeManager.theme());
+                    styleButtonIcon(nativeButton, button);
+                };
                 if (Looper.myLooper() == Looper.getMainLooper()) update.run();
                 else nativeButton.post(update);
             };
@@ -398,6 +407,15 @@ public final class AndroidNativeBridge implements NativeBridge {
                 }
             });
             view = nativeButton;
+        } else if (component instanceof ResourceIcon icon) {
+            ImageView image = new ImageView(host.getContext());
+            Drawable drawable = resolveDrawable(icon.resource());
+            if (icon.tint() != null) drawable.setTint(color(icon.tint()));
+            image.setImageDrawable(drawable);
+            image.setContentDescription(icon.description());
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setLayoutParams(new ViewGroup.LayoutParams(dp(icon.size()), dp(icon.size())));
+            view = image;
         } else if (component instanceof AndroidJsoncControl control) {
             view = control.create(host.getContext(), cleanup);
         } else if (component instanceof Select select) {
@@ -1399,5 +1417,38 @@ public final class AndroidNativeBridge implements NativeBridge {
         b.setPadding(dp(pad[3]), dp(pad[0]), dp(pad[1]), dp(pad[2])); // Android: left, top, right, bottom
 
         b.setEnabled(p.getVariant() != ButtonVariant.DISABLED);
+    }
+
+    private void styleButtonIcon(android.widget.Button view, Button button) {
+        ResourceIcon icon = button.icon();
+        if (icon == null) {
+            view.setCompoundDrawablesRelative(null, null, null, null);
+            return;
+        }
+        Drawable drawable = resolveDrawable(icon.resource());
+        drawable.setBounds(0, 0, dp(icon.size()), dp(icon.size()));
+        drawable.setTint(icon.tint() == null ? view.getCurrentTextColor() : color(icon.tint()));
+        if (button.props().isIconOnRight()) view.setCompoundDrawablesRelative(null, null, drawable, null);
+        else view.setCompoundDrawablesRelative(drawable, null, null, null);
+        view.setCompoundDrawablePadding(dp(8));
+    }
+
+    private Drawable resolveDrawable(String resource) {
+        String value = resource == null ? "" : resource.trim();
+        String packageName = host.getContext().getPackageName();
+        String name = value;
+        if (value.startsWith("android:drawable/")) {
+            packageName = "android";
+            name = value.substring("android:drawable/".length());
+        } else if (value.startsWith("drawable/")) {
+            name = value.substring("drawable/".length());
+        }
+        int id = host.getContext().getResources().getIdentifier(name, "drawable", packageName);
+        if (id == 0) throw new IllegalArgumentException("Android drawable not found: " + resource);
+        Drawable drawable = "android".equals(packageName)
+                ? android.content.res.Resources.getSystem().getDrawable(id, host.getContext().getTheme())
+                : host.getContext().getDrawable(id);
+        if (drawable == null) throw new IllegalArgumentException("Android drawable not found: " + resource);
+        return drawable.mutate();
     }
 }

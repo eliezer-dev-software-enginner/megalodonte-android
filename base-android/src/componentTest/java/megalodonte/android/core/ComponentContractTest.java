@@ -5,6 +5,9 @@ import megalodonte.base.components.Ref;
 import megalodonte.components.Button;
 import megalodonte.components.Text;
 import megalodonte.components.Switch;
+import megalodonte.components.ResourceIcon;
+import megalodonte.components.DatePicker;
+import java.time.LocalDate;
 import megalodonte.components.inputs.Input;
 import megalodonte.props.InputProps;
 import megalodonte.props.ButtonProps;
@@ -32,6 +35,18 @@ public final class ComponentContractTest {
         Component returned = button.ref(buttonRef);
         require(returned == button, "ref must return the same component for chaining");
         require(buttonRef.current() == button, "ref must expose the bound component");
+        ResourceIcon saveIcon = new ResourceIcon("android:drawable/ic_menu_save", "Save", 20);
+        require(button.icon(saveIcon).accessibleLabel("Save order") == button
+                        && button.icon() == saveIcon
+                        && "Save order".equals(button.accessibleLabel()),
+                "Button must retain its native icon and optional accessible label");
+        require("android:drawable/ic_menu_save".equals(saveIcon.resource()) && saveIcon.size() == 20,
+                "ResourceIcon must retain its Android resource and size");
+        State<LocalDate> deliveryDate = State.of(LocalDate.of(2026, 12, 1));
+        DatePicker delivery = DatePicker.localDate(deliveryDate);
+        require(delivery.props.getValueState() == deliveryDate
+                        && "2026-12-01".equals(delivery.state.get()),
+                "DatePicker.localDate must retain the caller-owned state");
 
         Text seed = new Text("Inicial");
         Ref<Text> seeded = new Ref<>(seed);

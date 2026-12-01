@@ -31,6 +31,7 @@ import megalodonte.base.theme.ThemePadding;
 import megalodonte.base.theme.ThemeBorder;
 import megalodonte.components.Text;
 import megalodonte.components.Button;
+import megalodonte.components.ResourceIcon;
 import megalodonte.components.Checkbox;
 import megalodonte.components.Switch;
 import megalodonte.props.SwitchProps;
@@ -77,8 +78,12 @@ public final class BridgeInstrumentedTest extends Instrumentation {
                 Text derived = new Text(inputState.map(value -> "Length: " + value.length()));
                 Show show = Show.when(visible, () -> new Text("visible"));
                 Button toggle = new Button("toggle").onClick(() -> visible.set(!visible.get()));
+                Button iconButton = new Button("")
+                    .icon(new ResourceIcon("android:drawable/ic_menu_save", "Save", 20))
+                    .accessibleLabel("Save order")
+                    .onClick(() -> { });
                 Scroll root = new Scroll(new Column().children(input, derived,
-                    new Row().children(checkbox, switchControl, toggle), bar, show));
+                    new Row().children(checkbox, switchControl, toggle, iconButton), bar, show));
                 AndroidNativeBridge bridge = new AndroidNativeBridge(host);
                 BridgeRuntime runtime = new BridgeRuntime(bridge, root);
                 ThemeInterface originalTheme = ThemeManager.theme();
@@ -132,6 +137,10 @@ public final class BridgeInstrumentedTest extends Instrumentation {
                         "Shared theme must restyle native text and input");
                     require(host.<View>findViewWithTag(toggle.bridgeId()).getBackgroundTintList().getDefaultColor() == 0xffaa3300,
                         "Shared primary token must restyle native buttons");
+                    android.widget.Button nativeIconButton = host.findViewWithTag(iconButton.bridgeId());
+                    require("Save order".contentEquals(nativeIconButton.getContentDescription())
+                            && nativeIconButton.getCompoundDrawablesRelative()[0] != null,
+                        "Icon-only button must render its drawable and accessible name");
                     runtime.close();
                     ThemeManager.setTheme(originalTheme);
                     require(nativeDerived.getCurrentTextColor() == 0xff112233, "Disposed runtime kept observing global theme");

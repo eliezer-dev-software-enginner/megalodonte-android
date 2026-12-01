@@ -1,7 +1,15 @@
-plugins { `java-library` }
+plugins {
+    `java-library`
+    `maven-publish`
+}
+
+group = "megalodonte"
+version = "1.0.0-beta"
+
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
+    withSourcesJar()
 }
 dependencies {
     api("megalodonte:megalodonte-core:1.0.0-beta")
@@ -11,7 +19,7 @@ dependencies {
 // These neutral APIs keep their established packages on Desktop and Android.
 // Compile the original sources directly into megalodonte-base-android instead
 // of publishing an empty wrapper module that only copied them.
-val sharedReactivityRoot = file("../../libraries/megalodonte-reactivity/src/main/java")
+val sharedReactivityRoot = file("../../libraries/megalodonte-reactivity-desktop/src/main/java")
 val sharedReactivityPaths = listOf(
     "megalodonte/ComputedState.java",
     "megalodonte/ListenerManager.java",
@@ -93,4 +101,13 @@ listOf(2 to "megalodonte-app2-counter", 3 to "megalodonte-app3-string-lenght", 4
         args(number.toString())
     }
     tasks.check { dependsOn(verify) }
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+            artifactId = "megalodonte-base-android"
+        }
+    }
 }

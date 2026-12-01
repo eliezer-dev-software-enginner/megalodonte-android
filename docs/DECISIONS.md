@@ -1,4 +1,13 @@
 # Decisões Arquiteturais
+
+## 2026-12-01: ícones Android usam nomes de drawable
+
+**Decisão:** o contrato Android representa ícones com `ResourceIcon`, contendo
+nome do recurso, descrição, tamanho e tint opcional. Ele não reutiliza a
+implementação JavaFX/Node do desktop nem incorpora um catálogo de marca no
+framework. A bridge resolve `android:drawable` ou `drawable` e compõe o ícone no
+`Button`; catálogos como Disgust ficam em seus próprios artefatos.
+
 ## 2026-11-20: o texto do `Switch` é visível e acessível
 
 **Contexto:** o primeiro argumento de `Switch(String, State<Boolean>)` era

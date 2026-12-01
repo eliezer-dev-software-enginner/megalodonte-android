@@ -1,5 +1,7 @@
 # TODO
 
+- [ ] Validar visualmente tint e alinhamento de `ResourceIcon` em temas claro e escuro num dispositivo/emulador Android.
+
 ## Importação no IntelliJ — 2026-10-06
 
 - [x] Reproduzir a ausência de `:app:prepareKotlinBuildScriptModel`.

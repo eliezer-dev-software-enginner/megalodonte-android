@@ -80,6 +80,22 @@ quando chama `performDefaultAction.run()`, podendo executar validação antes. O
 callback antigo `onEnter(Runnable)` permanece compatível, mas, por não receber a
 ação padrão, é preferível usar a nova API em formulários com navegação de foco.
 
+## Seletor de data
+
+Para preservar um `State<LocalDate>` pertencente à tela ou ViewModel, use a
+fábrica tipada; o estado ISO auxiliar fica encapsulado pelo componente:
+
+```java
+private final State<LocalDate> delivery = State.of(LocalDate.now());
+
+DatePicker.localDate(delivery, new DatePickerProps()
+        .pattern("dd/MM/yyyy", new Locale("pt", "BR"))
+        .placeHolder("dd/mm/aaaa"));
+```
+
+O construtor `DatePicker(State<String>)` permanece disponível para modelos que
+já armazenam a data em ISO-8601.
+
 ## Switch
 
 O texto informado é exibido junto ao controle e também funciona como descrição
@@ -105,6 +121,32 @@ um caso específico com props:
 new Switch("Ativar notificações", notifications,
     new SwitchProps().textColor("#123456").fontSize(16));
 ```
+
+## Ícones de recursos Android
+
+`ResourceIcon` representa um drawable Android sem expor `ImageView` à aplicação.
+Use `android:drawable/nome` para um recurso da plataforma ou `drawable/nome`
+para um vector drawable do próprio aplicativo. O mesmo componente pode ser
+mostrado isoladamente ou associado a um botão:
+
+```java
+var saveIcon = new ResourceIcon(
+        "android:drawable/ic_menu_save", "Salvar", 20);
+
+var save = new Button("Salvar", new ButtonProps().primary())
+        .icon(saveIcon)
+        .onClick(this::save);
+
+var iconOnly = new Button("")
+        .icon(saveIcon)
+        .accessibleLabel("Salvar pedido")
+        .onClick(this::save);
+```
+
+O renderer aplica a cor do texto do botão quando o ícone não define `tint` e
+respeita `ButtonProps.iconOnRight()`. Nomes inexistentes falham explicitamente na
+montagem. Bibliotecas visuais podem fornecer catálogos de fábricas sobre esse
+contrato; o framework não precisa conhecer cada coleção.
 
 ## Referências de componentes
 

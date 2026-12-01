@@ -12,6 +12,7 @@ import megalodonte.components.Text;
 import megalodonte.components.Checkbox;
 import megalodonte.components.Switch;
 import megalodonte.components.ProgressBar;
+import megalodonte.components.ResourceIcon;
 import megalodonte.components.inputs.Input;
 import megalodonte.v2.ForEach;
 import megalodonte.v2.Show;
@@ -51,6 +52,7 @@ public final class BridgeRuntime implements AutoCloseable {
         if (component instanceof megalodonte.components.layout_components.Column) bridge.contract().require(megalodonte.contracts.Capability.COLUMN);
         if (component instanceof Text) bridge.contract().require(megalodonte.contracts.Capability.TEXT);
         if (component instanceof Button) bridge.contract().require(megalodonte.contracts.Capability.BUTTON);
+        if (component instanceof ResourceIcon) bridge.contract().require(megalodonte.contracts.Capability.IMAGE);
         if (component instanceof megalodonte.components.layout_components.Container)
             bridge.contract().require(megalodonte.contracts.Capability.CONTAINER);
         if (components.putIfAbsent(component.bridgeId(), component) != null)
