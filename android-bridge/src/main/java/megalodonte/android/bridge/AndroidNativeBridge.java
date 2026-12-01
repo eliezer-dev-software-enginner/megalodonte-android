@@ -30,6 +30,7 @@ import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
+import android.net.Uri;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -416,8 +417,6 @@ public final class AndroidNativeBridge implements NativeBridge {
             image.setScaleType(ImageView.ScaleType.FIT_CENTER);
             image.setLayoutParams(new ViewGroup.LayoutParams(dp(icon.size()), dp(icon.size())));
             view = image;
-        } else if (component instanceof AndroidJsoncControl control) {
-            view = control.create(host.getContext(), cleanup);
         } else if (component instanceof Select select) {
             view = createSelect(select, cleanup);
         } else if (component instanceof DatePicker datePicker) {
@@ -468,17 +467,15 @@ public final class AndroidNativeBridge implements NativeBridge {
         } else if (component instanceof SimpleTable<?> table) {
             view = createSimpleTable(table, cleanup);
         } else if (component instanceof Image image) {
-            JSONObject props = new JSONObject();
-            try {
-                props.put("description", image.description);
-                props.put("width", image.width);
-                props.put("height", image.height);
-                props.put("preserveRatio", image.props.isPreserveRatio());
-            } catch (org.json.JSONException error) {
-                throw new IllegalStateException("Could not configure image", error);
-            }
-            view = new AndroidJsoncControl("Image", props, image.source,
-                    null, null, null, null, null, null).create(host.getContext(), cleanup);
+            ImageView imageView = new ImageView(host.getContext());
+            imageView.setContentDescription(image.description);
+            imageView.setAdjustViewBounds(image.props.isPreserveRatio());
+            imageView.setScaleType(image.props.isPreserveRatio()
+                    ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.FIT_XY);
+            imageView.setLayoutParams(new ViewGroup.LayoutParams(dp(image.width), dp(image.height)));
+            setImageSource(imageView, image.source.get());
+            cleanup.add(image.source.observe(source -> setImageSource(imageView, source))::close);
+            view = imageView;
         } else if (component instanceof megalodonte.components.SpacerVertical || component instanceof megalodonte.components.SpacerHorizontal) {
             view = new View(host.getContext());
         } else if (component instanceof Input input) {
@@ -1431,6 +1428,27 @@ public final class AndroidNativeBridge implements NativeBridge {
         if (button.props().isIconOnRight()) view.setCompoundDrawablesRelative(null, null, drawable, null);
         else view.setCompoundDrawablesRelative(drawable, null, null, null);
         view.setCompoundDrawablePadding(dp(8));
+    }
+
+    private static void setImageSource(ImageView image, String source) {
+        if (source == null || source.isBlank()) { image.setImageDrawable(null); return; }
+        try {
+            Bitmap bitmap;
+            if (source.startsWith("file:")) {
+                bitmap = BitmapFactory.decodeFile(Uri.parse(source).getPath());
+            } else {
+                try (InputStream input = image.getContext().getAssets().open(source.replaceFirst("^/", ""))) {
+                    bitmap = BitmapFactory.decodeStream(input);
+                } catch (java.io.IOException missingAsset) {
+                    if (source.startsWith("/")) bitmap = BitmapFactory.decodeFile(source);
+                    else throw missingAsset;
+                }
+            }
+            if (bitmap == null) throw new IllegalArgumentException("Image not found: " + source);
+            image.setImageBitmap(bitmap);
+        } catch (java.io.IOException error) {
+            throw new IllegalArgumentException("Image not found: " + source, error);
+        }
     }
 
     private Drawable resolveDrawable(String resource) {

@@ -4,159 +4,105 @@
 
 # Megalodonte Android
 
-Backend experimental Android do framework Megalodonte: componentes declarativos,
-bridge e widgets nativos. Estado, tema e contratos
-vêm do megalodonte-core compartilhado; o cliente declara megalodonte-theme
-como dependência Gradle real. A paridade completa de todas as APIs ainda está pendente.
+Experimental Android backend for the Megalodonte UI framework. It renders
+declarative Megalodonte components with native Android views, while shared state,
+theme, and core contracts come from the common Megalodonte artifacts.
 
-A aplicação cliente usa o padrão clássico do Megalodonte. Este trecho é uma
-versão reduzida de `app/src/main/java/my_app/WelcomeScreen.java`; consulte o
-arquivo para os imports e hooks de persistência do contador:
+> Status: experimental. The supported API surface is still growing; see
+> [Compatibility](docs/COMPATIBILITY.md) for the current matrix and gaps.
+
+## What it provides
+
+- Native rendering for Megalodonte components such as text, buttons, inputs,
+  layout containers, scrolling, lists, conditional content, and supported data/media controls.
+- Shared `State`/`ReadableState` reactivity and theme integration with the
+  common Megalodonte core.
+- `MegalodonteApp` and `ScreenComponent` lifecycle compatible with the classic
+  Megalodonte application style.
+- Android navigation through `AndroidRouter`.
+- UI-thread helper `UI.runOnUi(...)` for returning background work to the main thread.
+
+## Quick example
 
 ```java
-public class WelcomeScreen implements ScreenComponent {
+import megalodonte.application.MegalodonteApp;
+import megalodonte.base.components.Component;
+import megalodonte.base.components.ScreenComponent;
+import megalodonte.base.state.State;
+import megalodonte.base.theme.ThemeManager;
+import megalodonte.components.Button;
+import megalodonte.components.Text;
+import megalodonte.components.layout_components.Container;
+import megalodonte.props.ButtonProps;
+import megalodonte.props.ContainerProps;
+import megalodonte.props.TextProps;
+import megalodonte.theme.DefaultTheme;
+
+public final class WelcomeScreen implements ScreenComponent {
     private final State<Integer> clicks = State.of(0);
 
-    @Override public Component render() {
+    @Override
+    public Component render() {
         return new Container(new ContainerProps().paddingAll(20)).children(
             new Text("Hello World", new TextProps().fontSize(50)),
-            new Text(clicks.map(value -> "Cliques: " + value)),
-            new Button("Clique aqui").onClick(() -> clicks.set(clicks.get() + 1))
+            new Text(clicks.map(value -> "Clicks: " + value)),
+            new Button("Click me", new ButtonProps()).onClick(() -> clicks.set(clicks.get() + 1))
         );
     }
 }
 ```
 
-Em `Main`, configure o tema e chame
-`MegalodonteApp.run(context -> context.useView(new WelcomeScreen()))`.
-Veja os fontes completos em `app/src/main/java/my_app/` e o
-[guia da API cliente](docs/CLIENT_API.md).
-
-## Listas reativas e ciclo de vida
-
-`Column.items` e `Row.items` aceitam um `ReadableState<List<T>>` (por exemplo,
-`ListState`) além da lista estática:
+In `Main`, configure the theme and start the app:
 
 ```java
-private final ListState<String> nomes = ListState.ofEmpty();
-
-@Override public Component render() {
-    return new Column(new ColumnProps().fillWidth())
-        .items(nomes, nome -> new Button(nome, new ButtonProps().fillWidth()));
-}
-
-@Override public void onMount() {
-    nomes.set(List.of("Ana", "Bruno"));
-}
+ThemeManager.setTheme(new DefaultTheme());
+MegalodonteApp.run(context -> context.useView(new WelcomeScreen()));
 ```
 
-Cada mudança recria apenas as views do bloco, na mesma posição do layout; ainda
-não há reconciliação por identidade nem preservação de foco/estado. `render()`
-sempre roda antes de `onMount()`, e o runtime já está assinando os estados nesse
-momento — por isso preencher uma `ListState` em `onMount` atualiza a tela sem
-novo render. A ordem completa está no javadoc de `ScreenComponent` e em
-[Arquitetura](docs/ARCHITECTURE.md).
+See the demo sources in [`app/src/main/java/my_app/`](app/src/main/java/my_app/)
+and the [client API guide](docs/CLIENT_API.md).
 
-## Referências de componentes
+## Modules
 
-`Ref<T>` e `Component.ref(...)` mantêm o mesmo FQN e assinatura do desktop para
-guardar um componente criado em `render()`. No Android a referência expõe apenas
-o componente declarativo; a view nativa continua encapsulada na bridge. Use
-estado para dados e `Ref` apenas para uma operação imperativa inevitável. O
-exemplo completo está na [API cliente](docs/CLIENT_API.md).
-
-## Trabalho em segundo plano
-
-Para voltar de threads, executores ou callbacks assíncronos à UI, use o mesmo
-helper do desktop:
-
-```java
-UI.runOnUi(() -> status.set(resultado));
-```
-
-`megalodonte.base.UI.runOnUi` usa no Android um `Handler` do looper principal (o
-análogo de `Platform.runLater`): executa na hora se já estiver na thread
-principal e enfileira caso contrário. A bridge exige a thread principal para
-qualquer comando e falha explicitamente fora dela; não toque em views nativas
-diretamente.
-
-Android 15 (API 35) é o alvo e a versão mínima desta primeira etapa.
-
-## Documentação
-
-- [Contexto e estado atual](docs/CONTEXT.md)
-- [Decisões arquiteturais](docs/DECISIONS.md)
-- [Pendências e validação](docs/TODO.md)
-- [Regras para manutenção](docs/AI_RULES.md)
-- [Tarefa inicial](docs/PROMPT.md)
-- [Arquitetura e contrato da bridge](docs/ARCHITECTURE.md)
-- [Configuração, build e execução](docs/GETTING_STARTED.md)
-- [Análise das bibliotecas e refatorações](docs/LIBRARY_ANALYSIS.md)
-- [Matriz de compatibilidade e lacunas](docs/COMPATIBILITY.md)
-- [Referências oficiais usadas no renderer](docs/REFERENCES.md)
-- [Componentes JSONC no Android](docs/JSONC_ANDROID.md)
-- [Inventário reproduzível](docs/library-inventory.json)
-
-## Módulos
-
-| Módulo | Responsabilidade |
+| Module | Responsibility |
 | --- | --- |
-| `megalodonte-base-android` (`base-android/`) | Facades cliente Android e runtime; depende dos artefatos comuns |
-| `megalodonte-bridge-android` (`android-bridge/`) | Renderers nativos, propriedades/eventos, tema, insets e lifecycle |
-| `app` | `Main`, `WelcomeScreen` e conexão mínima da Activity com o host do framework |
+| `megalodonte-base-android` (`base-android/`) | Android client facades, runtime, and neutral reactive sources compiled for Android. |
+| `megalodonte-bridge-android` (`android-bridge/`) | Native renderers, properties/events, theme application, insets, and lifecycle integration. |
+| `app` | Demo `Main`, `WelcomeScreen`, and minimal Activity wiring. |
 
-O módulo `megalodonte-bridge-android` também contém `AndroidJsoncScreen`, que interpreta views
-JSONC e produz componentes Megalodonte renderizados pela bridge Android. Os
-21 tipos de componentes do schema têm renderer Android; as diferenças de
-propriedades em relação ao desktop estão em [JSONC_ANDROID.md](docs/JSONC_ANDROID.md). O
-gerador externo `megalodonte-cli` oferece os modos Android `jsonc` e `native`;
-consulte [JSONC_ANDROID.md](docs/JSONC_ANDROID.md) para o escopo dessa integração.
+## Requirements
+
+- JDK 17 for the Android Gradle build.
+- Android SDK Platform 35 and a compatible Android SDK installation.
+- An Android 15 (API 35) device or emulator for running the demo.
+- The common Megalodonte checkouts required by `settings.gradle.kts`
+  (`megalodonte-core`, `megalodonte-theme`, and `megalodonte-reactivity`).
+
+See [Getting started](docs/GETTING_STARTED.md) for environment setup and
+command-line verification.
 
 ## Build
 
-O workspace inclui `megalodonte-core` e `megalodonte-theme` por composite build.
-O módulo `megalodonte-base-android` compila diretamente os quatro fontes neutros
-de reatividade do checkout `megalodonte-reactivity`; não existe mais um módulo
-intermediário `megalodonte-reactivity-portable`.
-
-O `settings.gradle.kts` exige esta disposição de diretórios:
-
-```text
-framework/
-  megalodonte-android/
-  libraries/
-    megalodonte-core/
-    megalodonte-theme/
-    megalodonte-reactivity/
-  megalodonte-ecossystem/
-    megalodonte-app1-welcome/
-    megalodonte-app2-counter/
-    megalodonte-app3-string-lenght/
-    megalodonte-app4-hide-seek/
-```
-
-Esses projetos irmãos e exemplos não estão incluídos neste repositório. Os
-exemplos em `framework/megalodonte-ecossystem/` são necessários para
-`:megalodonte-base-android:check`, conforme os caminhos definidos em
-`base-android/build.gradle.kts`.
-
-Com JDK 17 configurado como JVM do Gradle, Android SDK Platform 35,
-`ANDROID_HOME` configurado, os três checkouts irmãos e os quatro exemplos
-presentes nos caminhos acima, execute
-no PowerShell, a partir da raiz:
+From the repository root:
 
 ```powershell
 ./gradlew.bat :megalodonte-base-android:check :app:assembleDebug :app:lintDebug
 ```
 
-O APK é gerado em `app/build/outputs/apk/debug/app-debug.apk`.
-Abra a raiz do repositório como projeto no Android Studio para executar a demonstração.
-Veja [configuração e execução](docs/GETTING_STARTED.md) para requisitos,
-instalação no dispositivo e comandos de verificação. O Android usa AGP 8.12.0
-com Gradle 8.13. Um JDK 25 pode permanecer instalado como toolchain dos projetos
-comuns, mas não deve executar esse wrapper Android.
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Licença
+## Documentation
 
-Este repositório não inclui um arquivo de licença. As condições de uso e
-redistribuição precisam ser definidas pelos responsáveis pelo projeto.
+- [Getting started](docs/GETTING_STARTED.md)
+- [Client API](docs/CLIENT_API.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Compatibility matrix](docs/COMPATIBILITY.md)
+- [Android navigation](docs/NAVIGATION_ANDROID.md)
+- [References](docs/REFERENCES.md)
+- [Context](docs/CONTEXT.md)
+- [Decisions](docs/DECISIONS.md)
+- [TODO](docs/TODO.md)
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

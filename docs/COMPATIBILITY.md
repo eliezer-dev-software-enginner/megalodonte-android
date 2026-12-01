@@ -20,7 +20,7 @@
 | ProgressBar | State<Integer>, faixa 0–100 | Controle nativo; estilos adicionais pendentes |
 | Scroll | Filho único, scroll vertical | Eixo horizontal e API de ScrollPane não compartilhados |
 | Show.when | Condição reativa/boolean, ramo único/ternário, GONE no Android | Transitions/expandWhen pendentes |
-| JSONC Android | Renderer próprio para os 21 tipos do schema, incluindo controles de dados, mídia e gráficos; veja [JSONC_ANDROID.md](JSONC_ANDROID.md) | Paridade de propriedades e APIs Java independentes ainda não é completa |
+
 | Route matching | Matcher comum disponível no core | Desktop usa o matcher; Router/Context de navegação Android pendentes |
 | Select / DatePicker / Image como API Java | Facades Android nativas implementadas; `Select` usa `State<String>` e opções imutáveis, `DatePicker` usa data ISO e `Image` usa URI ou asset | API distinta da versão JavaFX; demais propriedades e estilos ainda pendentes |
 | Icon / CurrencyInput como API Java | Pendente | Portar facades Java independentes e testes de dispositivo |
