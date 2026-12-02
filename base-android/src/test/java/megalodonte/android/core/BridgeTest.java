@@ -16,6 +16,7 @@ import megalodonte.components.MenuItem;
 import megalodonte.components.Text;
 import megalodonte.components.layout_components.Container;
 import megalodonte.props.ContainerProps;
+import megalodonte.props.MenuBarProps;
 import megalodonte.props.TextProps;
 import megalodonte_app1_welcome.WelcomeAppTest;
 import megalodonte.base.theme.ThemeInterface;
@@ -70,7 +71,9 @@ public final class BridgeTest {
     }
     public static void main(String[] args) {
         int[] menuCalls = {0};
-        MenuBar menuBar = MenuBar.of()
+        MenuBarProps menuBarProps = new MenuBarProps()
+                .paddingTop(1).paddingRight(2).paddingDown(3).paddingLeft(4);
+        MenuBar menuBar = new MenuBar(menuBarProps)
                 .title("Meu app")
                 .subtitle("Área principal")
                 .bgColor("#112233")
@@ -84,6 +87,10 @@ public final class BridgeTest {
                         && "#112233".equals(menuBar.getBackgroundColor())
                         && "#FFFFFF".equals(menuBar.getTextColor()),
                 "MenuBar must preserve native toolbar presentation");
+        require(menuBar.props() == menuBarProps
+                        && java.util.Arrays.equals(menuBar.props().getPadding(), new int[] {1, 2, 3, 4})
+                        && java.util.Arrays.equals(MenuBar.of().props().getPadding(), new int[] {0, 0, 0, 0}),
+                "MenuBar padding must be explicit and default to edge alignment");
         MenuItem menuAction = menuBar.getMenus().get(0).getItems().get(0);
         menuAction.run();
         require(menuCalls[0] == 1 && "Novo".equals(menuAction.getTitle()),

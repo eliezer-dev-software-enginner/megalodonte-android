@@ -63,6 +63,8 @@
 - [x] Portar Select, DatePicker e Image com props nativas (2026-12-01).
 - [ ] Portar Icon, CurrencyInput e fontes/recursos avançados.
 - [x] `MenuBar` nativa com título, subtítulo, cores, grupos e overflow (2026-11-18).
+- [x] Compartilhar `MenuBarPropsContract`, zerar insets implícitos e aplicar
+  padding configurável no desktop e Android (2026-12-02).
 - [x] Portar GridFlow, FlowRow e Canva com props nativas (2026-12-01).
 - [ ] Portar Modal, Stack, TextFlow e animações.
 - [x] Remover o wrapper `megalodonte-reactivity-portable` e compilar os fontes

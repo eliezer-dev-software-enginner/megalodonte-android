@@ -326,5 +326,14 @@ que ocupa a largura disponível por padrão, mantém o overflow nativo à direit
 é reestilizada quando o tema muda.
 Grupos e ações continuam pertencendo a `Menu` e `MenuItem`.
 
+## 2026-12-02: padding portátil da MenuBar
+
+**Decisão:** `MenuBarPropsContract` pertence ao `megalodonte-core`, porque
+desktop e Android oferecem a mesma barra e os mesmos controles de padding por
+lado. Cada plataforma mantém sua implementação: o desktop aplica os insets no
+`HBox`; o Android aplica padding em dp e remove os content insets e margens
+iniciais implícitos da `Toolbar`. O padrão comum é zero para alinhar o conteúdo
+da barra aos irmãos do mesmo layout.
+
 ---
 

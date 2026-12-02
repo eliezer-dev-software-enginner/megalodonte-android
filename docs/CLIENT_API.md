@@ -307,6 +307,12 @@ overloads legados de uma categoria foram portados.
 
 `megalodonte.components.MenuBar`, `Menu` e `MenuItem` mantêm a API fluida de menus e ações do desktop. No Android, `AndroidNativeBridge` renderiza o componente como uma `android.widget.Toolbar` completa e com largura total por padrão: `.title(...)`, `.subtitle(...)`, `.bgColor(...)` e `.textColor(...)` configuram a apresentação nativa, enquanto os comandos abrem no menu de três pontos. Um único grupo é apresentado diretamente, enquanto vários grupos aparecem como submenus. `MenuItem.showAsAction()` solicita exibição na barra quando houver espaço; os demais itens ficam no overflow.
 
+Por padrão, o conteúdo da barra começa na borda do próprio componente: os
+content insets e a margem de título nativos da `Toolbar` são zerados. Para
+adicionar recuo explicitamente, use `new MenuBar(new MenuBarProps().paddingAll(12))`
+ou os métodos por lado `paddingTop`, `paddingRight`, `paddingDown` e
+`paddingLeft`. Essa API implementa o mesmo contrato neutro usado no desktop.
+
 ```java
 return new MenuBar()
         .title("My App")

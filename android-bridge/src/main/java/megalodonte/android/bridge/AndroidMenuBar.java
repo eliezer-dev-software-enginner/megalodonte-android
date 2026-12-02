@@ -19,6 +19,7 @@ public final class AndroidMenuBar {
         toolbar.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
+        applyLayout(toolbar, bar);
         int id = 1;
         boolean oneGroup = bar.getMenus().size() == 1;
         for (Menu group : bar.getMenus()) {
@@ -46,6 +47,20 @@ public final class AndroidMenuBar {
         }
         applyStyle(toolbar, bar, ThemeManager.theme());
         return toolbar;
+    }
+
+    private static void applyLayout(Toolbar toolbar, MenuBar bar) {
+        toolbar.setContentInsetsRelative(0, 0);
+        toolbar.setContentInsetStartWithNavigation(0);
+        toolbar.setContentInsetEndWithActions(0);
+        toolbar.setTitleMargin(0, 0, 0, 0);
+        int[] padding = bar.props().getPadding();
+        float density = toolbar.getResources().getDisplayMetrics().density;
+        toolbar.setPadding(
+                Math.round(padding[3] * density),
+                Math.round(padding[0] * density),
+                Math.round(padding[1] * density),
+                Math.round(padding[2] * density));
     }
 
     /** Compatibility adapter for Activities that provide their title separately. */

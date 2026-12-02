@@ -25,7 +25,8 @@
 | Select / DatePicker / Image como API Java | Facades Android nativas implementadas; `Select` usa `State<String>` e opções imutáveis, `DatePicker` usa data ISO e `Image` usa URI ou asset | API distinta da versão JavaFX; demais propriedades e estilos ainda pendentes |
 | Icon / CurrencyInput como API Java | Pendente | Portar facades Java independentes e testes de dispositivo |
 | Card / Stack / GridFlow / FlowRow / Canva / TextFlow / Line | Pendente | Portar layout/modelo e traduzir comportamento |
-| SimpleTable / PaginatedTable / Menu / MenuBar / Modal | Pendente | Extrair modelos; não prometer ObservableList/Stage no mobile |
+| SimpleTable / Menu / MenuBar | Implementados com modelos tipados, paginação/seleção e `Toolbar` nativa; `MenuBarProps` compartilha o contrato de padding e o padrão sem inset | Validar visualmente tabelas grandes e Toolbar com navegação/overflow no dispositivo |
+| PaginatedTable / Modal | Pendente | Extrair modelos; não prometer ObservableList/Stage no mobile |
 | UI (thread principal) | `megalodonte.base.UI.runOnUi(Runnable)` com `Handler` do looper principal; executa na hora se já estiver na main thread, senão enfileira | `UI.runOnUi` usa `Platform.runLater` |
 | Async / Scope / ErrorReporter | Pendente no Android | Exigem executor e logging injetáveis |
 | FontLoader/custom assets | Não declarado como capacidade Android | Serviço JavaFX; fonte de sistema no Android resolve via Typeface |

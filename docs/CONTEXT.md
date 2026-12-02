@@ -82,7 +82,9 @@ implementa `ForEachState<T, Component>`. `Component`, `Ref` e
 Desktop; identidade e montagem continuam específicas do renderer Android.
 State/map e estados calculados/listas têm assinaturas descartáveis; o runtime
 remove seus bindings ao fechar. Os clientes originais 1–4 passam como fixtures.
-`MenuBar` já usa `Toolbar` nativa com título, subtítulo, cores e overflow; tabelas,
+`MenuBar` já usa `Toolbar` nativa com título, subtítulo, cores, overflow e
+`MenuBarProps` portátil; seu conteúdo começa sem inset implícito e aceita padding
+explícito por lado. Tabelas,
 modais, recursos, router/async e props avançadas continuam pendentes.
 Os contratos comuns serão ampliados progressivamente para props, router e
 demais bibliotecas; todo artefato específico Android termina em `-android`.

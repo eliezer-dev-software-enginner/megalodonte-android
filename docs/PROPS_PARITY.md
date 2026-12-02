@@ -25,6 +25,7 @@ no Android, seu comportamento está em `LayoutProps` e `TextProps`.
 | FlowRowProps | Layout nativo mede filhos, quebra linhas, aplica espaçamento, alinhamento, fundo e clique | Testar redimensionamento e conteúdo heterogêneo no dispositivo |
 | GridFlowProps | Grid nativo mede células fixas, quebra linhas e aplica espaçamento/alinhamento | Testar diferentes larguras e listas grandes no dispositivo |
 | SimpleTableProps | Tabela Java tipada com colunas, dados reativos, paginação, seleção, toque duplo e todas as cores/dimensões das props | Testar rolagem, foco, seleção e tabelas grandes no dispositivo; edição e multisseleção ainda são APIs futuras |
+| MenuBarProps | Padding total ou por lado implementa `MenuBarPropsContract`; padrão sem inset implícito na `Toolbar` | Testar visualmente título, navegação e overflow com paddings diferentes no dispositivo |
 
 `TextTone` tem o mesmo nome e valores em cada artefato de plataforma. Ele não
 está no core porque `megalodonte.props` já pertence ao módulo JPMS desktop;

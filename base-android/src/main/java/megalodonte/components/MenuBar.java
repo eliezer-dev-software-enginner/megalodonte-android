@@ -4,14 +4,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import megalodonte.base.components.Component;
+import megalodonte.props.MenuBarProps;
 
 /** Declarative menu bar. The Android bridge renders its menus in a native Toolbar. */
 public final class MenuBar extends Component {
     private final List<Menu> menus = new ArrayList<>();
+    private final MenuBarProps props;
     private String title = "";
     private String subtitle = "";
     private String backgroundColor;
     private String textColor;
+
+    public MenuBar() { this(new MenuBarProps()); }
+    public MenuBar(MenuBarProps props) { this.props = Objects.requireNonNull(props); }
 
     public MenuBar addMenu(Menu menu) { menus.add(Objects.requireNonNull(menu)); return this; }
     public MenuBar menu(Menu menu) { return addMenu(menu); }
@@ -34,5 +39,6 @@ public final class MenuBar extends Component {
     public String getSubtitle() { return subtitle; }
     public String getBackgroundColor() { return backgroundColor; }
     public String getTextColor() { return textColor; }
+    public MenuBarProps props() { return props; }
     public static MenuBar of() { return new MenuBar(); }
 }
