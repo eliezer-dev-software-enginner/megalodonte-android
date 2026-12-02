@@ -16,7 +16,7 @@ no Android, seu comportamento está em `LayoutProps` e `TextProps`.
 | ButtonProps | Variante, tamanho, borda, padding e estilo de texto aplicados | `iconOnRight` depende de um ícone nativo para Button; testar visualmente |
 | ImageProps | Tamanho e preservação de proporção aplicados | Testar fontes de imagem e troca de tema no dispositivo |
 | InputProps | Cor, borda, padding, limites de tamanho, tom e texto reativo aplicados | Testar campos simples e Material, incluindo multiline, no dispositivo |
-| LayoutProps / RowProps / ColumnProps / ContainerProps | Tamanho, limites, alinhamento, clique e fundos aplicados | Testar medição, imagem de fundo e mudanças de tema no dispositivo |
+| LayoutProps / RowProps / ColumnProps / ContainerProps | Tamanho, limites, alinhamento, clique, fundos e `ContainerProps.fillWidth()` aplicados | Testar medição, imagem de fundo e mudanças de tema no dispositivo |
 | CheckboxProps | Estilo de texto herdado e aplicado | Testar estados reativos e ciclo de vida no dispositivo |
 | DatePickerProps | Formatação, locale, edição, dimensões, borda e padding aplicados ao campo Android; `State<LocalDate>` sincroniza com o estado ISO | Testar digitação, diálogo, locale e ciclo de vida no dispositivo |
 | SelectProps | Controle tipado com busca nativa, dimensões, borda, padding, tom e texto reativo | Testar filtro, popup e estados no dispositivo; seleção de objetos tipados ainda não portada |

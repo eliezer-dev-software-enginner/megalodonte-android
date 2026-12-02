@@ -116,11 +116,12 @@ public final class ComponentContractTest {
                 "Row alignment must retain the last requested gravity");
         require(new ColumnProps() instanceof megalodonte.contracts.ColumnPropsContract<?>,
                 "Column props must implement the shared contract");
-        ContainerProps containerProps = new ContainerProps().themeSurface().bgImage("/background.png");
+        ContainerProps containerProps = new ContainerProps().themeSurface().bgImage("/background.png").fillWidth();
         require(containerProps instanceof megalodonte.contracts.ContainerPropsContract<?>
                         && containerProps.isThemeSurface()
+                        && containerProps.getWidth() == -1
                         && "/background.png".equals(containerProps.getBgImage()),
-                "Container theme and image props must implement the shared contract");
+                "Container theme, image and fill width props must implement the shared contract");
 
         InputProps inputProps = new InputProps()
                 .label("Username")
