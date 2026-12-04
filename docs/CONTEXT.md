@@ -157,3 +157,9 @@ de contrato Android, a compilação da bridge e a compilação do app consumidor
 passaram com Gradle 9.2. O wrapper Android 8.13 não inicia com o JDK `25-ea`
 disponível neste ambiente. Ainda faltam testes instrumentados dos novos efeitos
 visuais, mudanças reativas e descarte no renderer Android.
+
+O repositório publica `megalodonte-base-android` e
+`megalodonte-bridge-android` no JitPack com o grupo multimódulo derivado de
+`GROUP.ARTIFACT`. O `jitpack.yml` instala somente as duas publicações e fixa
+separadamente as tags de core, theme e reactivity; o fluxo local continua com
+os módulos compostos e as coordenadas `megalodonte:*`.

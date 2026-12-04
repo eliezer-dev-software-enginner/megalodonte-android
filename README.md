@@ -81,6 +81,11 @@ and the [client API guide](docs/CLIENT_API.md).
 See [Getting started](docs/GETTING_STARTED.md) for environment setup and
 command-line verification.
 
+Generated applications resolve both published modules from JitPack. They use
+`com.github.eliezer-dev-software-enginner.megalodonte-android` as the group and
+pin `megalodonte-base-android` and `megalodonte-bridge-android` independently.
+Passing `--mavenLocal` to the CLI keeps the local `megalodonte:*` workflow.
+
 ## Build
 
 From the repository root:

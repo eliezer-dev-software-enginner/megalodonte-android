@@ -3,8 +3,9 @@ plugins {
     `maven-publish`
 }
 
-group = "megalodonte"
-version = "1.0.0-beta"
+val jitpackBuild = System.getenv("JITPACK") == "true"
+group = if (jitpackBuild) "${System.getenv("GROUP")}.${System.getenv("ARTIFACT")}" else "megalodonte"
+version = if (jitpackBuild) System.getenv("VERSION") else "1.0.0-beta"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17

@@ -337,3 +337,12 @@ da barra aos irmãos do mesmo layout.
 
 ---
 
+## 2026-12-04: publicação multimódulo no JitPack
+
+Base e bridge continuam no mesmo repositório, mas são publicadas como módulos
+individuais sob `com.github.<owner>.megalodonte-android`. Cada dependência gerada
+pelo CLI mantém sua própria versão; elas podem apontar para tags diferentes do
+mesmo repositório. O build JitPack não executa o aplicativo de demonstração e
+clona versões fixas dos três repositórios auxiliares necessários para compilar
+as publicações. O build local e seus testes permanecem inalterados.
+
