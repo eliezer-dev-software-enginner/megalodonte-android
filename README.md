@@ -86,6 +86,20 @@ Generated applications resolve both published modules from JitPack. They use
 pin `megalodonte-base-android` and `megalodonte-bridge-android` independently.
 Passing `--mavenLocal` to the CLI keeps the local `megalodonte:*` workflow.
 
+The current published release is `0.0.1`:
+
+```kotlin
+repositories { maven { url = uri("https://jitpack.io") } }
+dependencies {
+    implementation("com.github.eliezer-dev-software-enginner.megalodonte-android:megalodonte-base-android:0.0.1")
+    implementation("com.github.eliezer-dev-software-enginner.megalodonte-android:megalodonte-bridge-android:0.0.1")
+}
+```
+
+The bridge depends on the base module. Applications that only need the neutral
+Android API may depend on `megalodonte-base-android` directly; applications that
+render native Android views should use both modules.
+
 ## Build
 
 From the repository root:
