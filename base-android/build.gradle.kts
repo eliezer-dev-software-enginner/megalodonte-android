@@ -13,8 +13,13 @@ java {
     withSourcesJar()
 }
 dependencies {
-    api("megalodonte:megalodonte-core:1.0.0-beta")
-    testImplementation("megalodonte:megalodonte-theme:1.0.0-beta")
+    // JitPack resolves the already published core/theme artifacts. Depending on
+    // the sibling sources here would make JitPack compile core with its Java 25
+    // toolchain, which the Android build environment does not provide.
+    api(if (jitpackBuild) "com.github.eliezer-dev-software-enginner:megalodonte-core:0.0.1"
+        else "megalodonte:megalodonte-core:1.0.0-beta")
+    testImplementation(if (jitpackBuild) "com.github.eliezer-dev-software-enginner:megalodonte-theme:0.0.1"
+        else "megalodonte:megalodonte-theme:1.0.0-beta")
 }
 
 // These neutral APIs keep their established packages on Desktop and Android.
