@@ -1045,6 +1045,13 @@ public final class AndroidNativeBridge implements NativeBridge {
                 ? theme.colors().border() : props.getBorderColor()));
             if (view instanceof Spinner) {
                 // Preserve a visible dropdown affordance; replacing the Spinner background removes the default arrow.
+                String explicitColor = props.getTextColorState() == null ? props.getTextColor() : props.getTextColorState().get();
+                String themedColor = switch (props.getTone()) {
+                    case PRIMARY -> theme.colors().textPrimary();
+                    case SECONDARY, DISABLED -> theme.colors().textSecondary();
+                    case INVERTED -> theme.colors().background();
+                };
+                int arrowColor = color(explicitColor == null ? themedColor : explicitColor);
                 android.graphics.drawable.Drawable arrow = new android.graphics.drawable.Drawable() {
                     private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
@@ -1053,7 +1060,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                         paint.setStrokeWidth(dp(1));
                         paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
                         paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
-                        paint.setColor(color(theme.colors().textSecondary()));
+                        paint.setColor(arrowColor);
                     }
 
                     @Override
