@@ -1528,25 +1528,49 @@ public final class AndroidNativeBridge implements NativeBridge {
         view.setCompoundDrawablePadding(dp(8));
     }
 
+    /**
+     * Loads an image source into an {@link ImageView}.
+     *
+     * <p>Resolution order: explicit file/URI path, app asset, then Android drawable resource.
+     * The drawable fallback accepts either {@code drawable/name}, a raw resource name, or a file
+     * name whose stem matches a drawable resource.</p>
+     *
+     * @param image target Android view
+     * @param source image source path or resource name
+     */
     private static void setImageSource(ImageView image, String source) {
         if (source == null || source.isBlank()) { image.setImageDrawable(null); return; }
         try {
-            Bitmap bitmap;
+            Bitmap bitmap = null;
             if (source.startsWith("file:")) {
                 bitmap = BitmapFactory.decodeFile(Uri.parse(source).getPath());
+            } else if (source.startsWith("/")) {
+                bitmap = BitmapFactory.decodeFile(source);
             } else {
                 try (InputStream input = image.getContext().getAssets().open(source.replaceFirst("^/", ""))) {
                     bitmap = BitmapFactory.decodeStream(input);
                 } catch (java.io.IOException missingAsset) {
-                    if (source.startsWith("/")) bitmap = BitmapFactory.decodeFile(source);
-                    else throw missingAsset;
+                    // Fall back to a drawable resource below.
                 }
             }
-            if (bitmap == null) throw new IllegalArgumentException("Image not found: " + source);
-            image.setImageBitmap(bitmap);
-        } catch (java.io.IOException error) {
-            throw new IllegalArgumentException("Image not found: " + source, error);
+            if (bitmap != null) {
+                image.setImageBitmap(bitmap);
+                return;
+            }
+        } catch (RuntimeException ignored) {
+            // Fall back to a drawable resource below.
         }
+
+        String name = source.replaceFirst("^android:drawable/", "")
+                .replaceFirst("^drawable/", "")
+                .replaceFirst("^/", "")
+                .replaceFirst("\\.[a-zA-Z0-9]+$", "");
+        int id = image.getContext().getResources().getIdentifier(name, "drawable", image.getContext().getPackageName());
+        if (id != 0) {
+            image.setImageResource(id);
+            return;
+        }
+        throw new IllegalArgumentException("Image not found: " + source);
     }
 
     private Drawable resolveDrawable(String resource) {
