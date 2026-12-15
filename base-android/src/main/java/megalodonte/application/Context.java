@@ -10,6 +10,7 @@ import megalodonte.base.components.ScreenComponent;
 public final class Context implements AutoCloseable {
     private final NativeBridge bridge;
     private final Map<String, String> restoredState;
+    private final java.util.List<Runnable> cleanups = new java.util.ArrayList<>();
     private ScreenComponent screen;
     private BridgeRuntime runtime;
     private boolean closed;
@@ -19,6 +20,11 @@ public final class Context implements AutoCloseable {
         this.bridge = Objects.requireNonNull(bridge);
         this.restoredState = Map.copyOf(restoredState);
     }
+
+    /** Registers cleanup to run when this context closes.
+     * @param cleanup cleanup action
+     */
+    public void onClose(Runnable cleanup) { cleanups.add(Objects.requireNonNull(cleanup)); }
     public void useView(ScreenComponent screen) {
         if (closed) throw new IllegalStateException("Application is closed");
         Objects.requireNonNull(screen);
@@ -61,11 +67,18 @@ public final class Context implements AutoCloseable {
     public void close(boolean closeRequest) {
         if (closed) return;
         closed = true;
+        RuntimeException failure = null;
+        for (int i = cleanups.size() - 1; i >= 0; i--) {
+            try { cleanups.get(i).run(); }
+            catch (RuntimeException error) { if (failure == null) failure = error; else failure.addSuppressed(error); }
+        }
+        cleanups.clear();
         if (runtime != null) runtime.close();
         else bridge.close();
         if (screen != null) screen.onDestroy();
         runtime = null;
         screen = null;
         if (closeRequest) events.accept(MegalodonteApp.Event.CloseRequest);
+        if (failure != null) throw failure;
     }
 }
