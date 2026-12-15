@@ -733,11 +733,19 @@ public final class AndroidNativeBridge implements NativeBridge {
         if (height == -1 && !horizontal) { params.height = 0; params.weight = 1; }
         if (width == -1 && horizontal) { params.width = 0; params.weight = 1; }
         if (child instanceof megalodonte.components.SpacerVertical space) {
-            params.width = 0; params.height = space.flexible && !horizontal ? 0 : dp(space.size.get());
-            if (space.flexible && !horizontal) params.weight = 1;
+            if (space.percent != null && !horizontal) {
+                params.width = 0; params.height = 0; params.weight = space.percent;
+            } else {
+                params.width = 0; params.height = space.flexible && !horizontal ? 0 : dp(space.size.get());
+                if (space.flexible && !horizontal) params.weight = 1;
+            }
         } else if (child instanceof megalodonte.components.SpacerHorizontal space) {
-            params.height = 0; params.width = space.flexible && horizontal ? 0 : dp(space.size.get());
-            if (space.flexible && horizontal) params.weight = 1;
+            if (space.percent != null && horizontal) {
+                params.height = 0; params.width = 0; params.weight = space.percent;
+            } else {
+                params.height = 0; params.width = space.flexible && horizontal ? 0 : dp(space.size.get());
+                if (space.flexible && horizontal) params.weight = 1;
+            }
         }
         return params;
     }
