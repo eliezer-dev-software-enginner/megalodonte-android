@@ -7,6 +7,7 @@ import megalodonte.components.Text;
 import megalodonte.components.Switch;
 import megalodonte.components.ResourceIcon;
 import megalodonte.components.DatePicker;
+import megalodonte.components.Image;
 import java.time.LocalDate;
 import megalodonte.components.inputs.Input;
 import megalodonte.props.InputProps;
@@ -42,6 +43,22 @@ public final class ComponentContractTest {
                 "Button must retain its native icon and optional accessible label");
         require("android:drawable/ic_menu_save".equals(saveIcon.resource()) && saveIcon.size() == 20,
                 "ResourceIcon must retain its Android resource and size");
+        Image logo = new Image("logo.png");
+        require("logo.png".equals(logo.source.get()) && logo.width == 100 && logo.height == 100
+                        && logo.description.isEmpty(),
+                "A fixed image path must use default sizing and be decorative by default");
+        Image accessibleLogo = new Image("logo.png", "Logo", new ImageProps().size(48));
+        require("Logo".equals(accessibleLogo.description) && accessibleLogo.width == 48
+                        && accessibleLogo.height == 48,
+                "A fixed image path must accept a description and custom sizing");
+        Image sizedLogo = new Image("logo.png", "Logo", 64, 32);
+        require(sizedLogo.width == 64 && sizedLogo.height == 32,
+                "A fixed image path must accept explicit width and height");
+        State<String> changingSource = State.of("first.png");
+        Image changingLogo = new Image(changingSource, "Changing logo", 32, 32);
+        changingSource.set("second.png");
+        require(changingLogo.source == changingSource && "second.png".equals(changingLogo.source.get()),
+                "Reactive image sources must keep the caller-owned state");
         State<LocalDate> deliveryDate = State.of(LocalDate.of(2026, 12, 1));
         DatePicker delivery = DatePicker.localDate(deliveryDate);
         require(delivery.props.getValueState() == deliveryDate

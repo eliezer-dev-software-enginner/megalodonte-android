@@ -1,5 +1,6 @@
 # TODO
 
+- [ ] Publicar localmente e validar em `confere-dgb` as novas sobrecargas de `Image(String, ...)`; a execução do Gradle ficou bloqueada pela restrição de sockets deste ambiente.
 - [ ] Validar visualmente tint e alinhamento de `ResourceIcon` em temas claro e escuro num dispositivo/emulador Android.
 
 ## Importação no IntelliJ — 2026-10-06

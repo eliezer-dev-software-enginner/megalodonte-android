@@ -124,6 +124,16 @@ new Switch("Ativar notificações", notifications,
 
 ## Ícones de recursos Android
 
+Para imagens em `app/src/main/assets`, `new Image("logo.png")` aceita um caminho
+fixo e usa o tamanho padrão de `ImageProps` (100 × 100 dp). Essa forma é
+decorativa e não define descrição para leitores de tela. Use
+`new Image("logo.png", "Logo da aplicação", 96, 96)` para uma imagem com descrição
+e tamanho explícitos, ou `new Image(sourceState, "Foto do perfil", 96, 96)`
+quando o caminho precisar mudar em tempo de execução. As sobrecargas com
+`ImageProps` permitem ajustar tamanho e preservação de proporção.
+Estas sobrecargas estão no código atual da biblioteca; o artefato JitPack
+`0.0.1` ainda não as inclui.
+
 `ResourceIcon` representa um drawable Android sem expor `ImageView` à aplicação.
 Use `android:drawable/nome` para um recurso da plataforma ou `drawable/nome`
 para um vector drawable do próprio aplicativo. O mesmo componente pode ser

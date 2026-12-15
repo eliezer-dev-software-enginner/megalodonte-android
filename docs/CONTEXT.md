@@ -150,6 +150,8 @@ O inventário das classes concretas de props desktop foi encerrado em 2026-12-01
 `ButtonProps.iconOnRight()` também existe no Android e move o drawable inicial
 para o lado final quando o botão possuir um ícone nativo.
 No Android, a cor de fundo reativa do botão é observada enquanto montado;
+`Image` aceita caminho fixo como `String` (inclusive `new Image("logo.png")` com
+tamanho padrão de 100 × 100 dp) ou `State<String>` para fonte mutável.
 `ImageProps` controla tamanho e preservação de proporção. O inventário integral
 das props desktop e os testes visuais dos adaptadores ainda são pendentes.
 O core e os componentes desktop passaram em `test publishToMavenLocal`. Os testes
