@@ -31,6 +31,23 @@ public final class Context implements AutoCloseable {
         runtime = new BridgeRuntime(bridge, screen.render());
         screen.onMount();
     }
+
+    /** Re-renders the current screen without calling mount/destroy hooks.
+     * <p>Falls back to {@link #useView(ScreenComponent)} when no screen is mounted yet.</p>
+     * @param screen screen component to render in place
+     */
+    public void updateView(ScreenComponent screen) {
+        if (closed) throw new IllegalStateException("Application is closed");
+        Objects.requireNonNull(screen);
+        if (this.screen == null) {
+            useView(screen);
+            return;
+        }
+        if (runtime != null) runtime.close();
+        runtime = null;
+        this.screen = screen;
+        runtime = new BridgeRuntime(bridge, screen.render());
+    }
     public Map<String, String> saveState() { return screen == null ? Map.of() : Map.copyOf(screen.saveState()); }
     public void useView(Class<? extends ScreenComponent> screen) {
         try { useView(screen.getDeclaredConstructor().newInstance()); }
