@@ -1043,6 +1043,25 @@ public final class AndroidNativeBridge implements NativeBridge {
             int strokeWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
             background.setStroke(dp(strokeWidth), color(props.getBorderColor() == null
                 ? theme.colors().border() : props.getBorderColor()));
+            if (view instanceof Spinner) {
+                // Preserve a visible dropdown affordance; replacing the Spinner background removes the default arrow.
+                android.graphics.drawable.Drawable arrow = view.getContext().getDrawable(android.R.drawable.arrow_down_float);
+                if (arrow != null) {
+                    arrow = androidx.core.graphics.drawable.DrawableCompat.wrap(arrow.mutate());
+                    androidx.core.graphics.drawable.DrawableCompat.setTint(arrow, color(theme.colors().textSecondary()));
+                    android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
+                            new android.graphics.drawable.Drawable[] { background, arrow });
+                    layers.setLayerGravity(1, android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+                    int arrowInset = dp(12);
+                    layers.setLayerInsetEnd(1, arrowInset);
+                    int minRightPadding = dp(36);
+                    if (view.getPaddingRight() < minRightPadding) {
+                        view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), minRightPadding, view.getPaddingBottom());
+                    }
+                    view.setBackground(layers);
+                    return;
+                }
+            }
             view.setBackground(background);
         }
     }
