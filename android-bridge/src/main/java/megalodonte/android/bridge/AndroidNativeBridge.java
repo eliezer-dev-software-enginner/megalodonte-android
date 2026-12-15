@@ -927,7 +927,9 @@ public final class AndroidNativeBridge implements NativeBridge {
         listBlocks.clear();
         listAnchors.clear();
         updating.clear();
-        views.values().forEach(view -> view.setOnClickListener(null));
+        views.values().forEach(view -> {
+            if (!(view instanceof android.widget.AdapterView)) view.setOnClickListener(null);
+        });
         views.clear();
         inputFields.clear();
         inputLayouts.clear();
