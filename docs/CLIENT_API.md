@@ -293,7 +293,8 @@ ordem em inglês.
 | `Column` / `Row` | children/c_child, items estático e items reativo (`ReadableState<List<T>>`) |
 | `Input` / `InputProps` | simples, filled e outlined; label/placeholder; ações IME; cor, borda, padding, tamanho e texto reativo |
 | `Switch` | Mesmo FQN/construtor desktop; `State<Boolean>`, descrição acessível e binding bidirecional Material |
-| `Select` / `SelectProps` | Seleção por `State<String>`; `searchable()`, limites de tamanho e aparência nativa |
+| `Select` / `SelectProps` | Seleção por `State<String>`; `searchable()`, `fillWidth()`, limites de tamanho e aparência nativa |
+| `Stack` / `CircleIndicator` | Camadas nativas com âncoras de canto; círculo decorativo em dp para indicar estado |
 | `DatePicker` / `DatePickerProps` | Estado ISO com formatação, locale, edição e `State<LocalDate>` opcional; toque longo abre o calendário quando editável |
 | `Card` / `CardProps` | Um filho, fundo e borda do tema, padding, tamanho e elevação nativa |
 | `Canva` / `CanvaProps` | Filhos em coordenadas absolutas, dimensões, clique, fundo e borda nativa |

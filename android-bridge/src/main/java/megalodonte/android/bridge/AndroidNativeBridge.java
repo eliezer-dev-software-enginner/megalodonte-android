@@ -57,7 +57,9 @@ import megalodonte.base.theme.ThemeInterface;
 import megalodonte.common_platform.ButtonVariant;
 import megalodonte.components.Text;
 import megalodonte.components.Button;
+import megalodonte.components.CircleIndicator;
 import megalodonte.components.layout_components.LinearComponent;
+import megalodonte.components.layout_components.Stack;
 import megalodonte.components.layout_components.Row;
 import megalodonte.components.layout_components.Canva;
 import megalodonte.components.layout_components.FlowRow;
@@ -432,6 +434,36 @@ public final class AndroidNativeBridge implements NativeBridge {
                 card.props().hasFillHeight() ? -1
                     : card.props().hasFixedHeight() ? dp(card.props().getHeight()) : -2));
             view = surface;
+        } else if (component instanceof Stack stack) {
+            FrameLayout frame = new FrameLayout(host.getContext());
+            for (Stack.Placement placement : stack.placements()) {
+                View childView = create(placement.component());
+                ViewGroup.LayoutParams requested = childView.getLayoutParams();
+                FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    requested == null ? -2 : requested.width,
+                    requested == null ? -2 : requested.height);
+                if (placement.corner() != null) {
+                    params.gravity = switch (placement.corner()) {
+                        case TOP_LEFT -> Gravity.TOP | Gravity.START;
+                        case TOP_RIGHT -> Gravity.TOP | Gravity.END;
+                        case BOTTOM_LEFT -> Gravity.BOTTOM | Gravity.START;
+                        case BOTTOM_RIGHT -> Gravity.BOTTOM | Gravity.END;
+                    };
+                    int margin = dp(placement.margin());
+                    params.setMargins(margin, margin, margin, margin);
+                }
+                frame.addView(childView, params);
+            }
+            view = frame;
+        } else if (component instanceof CircleIndicator indicator) {
+            View dot = new View(host.getContext());
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(color(indicator.color()));
+            dot.setBackground(circle);
+            dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            dot.setLayoutParams(new ViewGroup.LayoutParams(dp(indicator.diameter()), dp(indicator.diameter())));
+            view = dot;
         } else if (component instanceof Canva canva) {
             FrameLayout surface = new BoundedFrameLayout(host.getContext(), canva.props());
             styleCanva(surface, canva.props(), ThemeManager.theme());
@@ -978,6 +1010,12 @@ public final class AndroidNativeBridge implements NativeBridge {
 
     private void styleSelect(View view, SelectProps props, ThemeInterface theme) {
         view.setEnabled(!props.isDisabled());
+        if (props.isFillWidth()) {
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (params == null) params = new ViewGroup.LayoutParams(-1, -2);
+            else params.width = -1;
+            view.setLayoutParams(params);
+        }
         if (props.getHeight() > 0) {
             ViewGroup.LayoutParams params = view.getLayoutParams();
             if (params == null) params = new ViewGroup.LayoutParams(-2, dp(props.getHeight()));
