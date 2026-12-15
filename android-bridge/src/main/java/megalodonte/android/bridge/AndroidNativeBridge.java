@@ -1052,9 +1052,11 @@ public final class AndroidNativeBridge implements NativeBridge {
                 padding[0] < 0 ? view.getPaddingTop() : dp(padding[0]),
                 padding[1] < 0 ? view.getPaddingRight() : dp(padding[1]),
                 padding[2] < 0 ? view.getPaddingBottom() : dp(padding[2]));
-        if (props.getBgColor() != null || props.getBorderColor() != null
-                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0) {
-            GradientDrawable background = new GradientDrawable();
+        boolean hasCustomBackground = props.getBgColor() != null || props.getBorderColor() != null
+                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0;
+        GradientDrawable background = null;
+        if (hasCustomBackground) {
+            background = new GradientDrawable();
             background.setColor(color(props.getBgColor() == null
                 ? theme.colors().surface() : props.getBgColor()));
             background.setCornerRadius(dp(props.getBorderRadius() > 0
@@ -1062,68 +1064,69 @@ public final class AndroidNativeBridge implements NativeBridge {
             int strokeWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
             background.setStroke(dp(strokeWidth), color(props.getBorderColor() == null
                 ? theme.colors().border() : props.getBorderColor()));
-            if (view instanceof Spinner) {
-                // Preserve a visible dropdown affordance; replacing the Spinner background removes the default arrow.
-                String explicitColor = props.getTextColorState() == null ? props.getTextColor() : props.getTextColorState().get();
-                String themedColor = switch (props.getTone()) {
-                    case PRIMARY -> theme.colors().textPrimary();
-                    case SECONDARY, DISABLED -> theme.colors().textSecondary();
-                    case INVERTED -> theme.colors().background();
-                };
-                int arrowColor = color(explicitColor == null ? themedColor : explicitColor);
-                android.graphics.drawable.Drawable arrow = new android.graphics.drawable.Drawable() {
-                    private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-
-                    {
-                        paint.setStyle(android.graphics.Paint.Style.STROKE);
-                        paint.setStrokeWidth(dp(1));
-                        paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
-                        paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
-                        paint.setColor(arrowColor);
-                    }
-
-                    @Override
-                    public void draw(android.graphics.Canvas canvas) {
-                        android.graphics.Rect bounds = getBounds();
-                        float centerX = bounds.exactCenterX();
-                        float centerY = bounds.exactCenterY();
-                        float halfWidth = dp(5);
-                        float halfHeight = dp(3);
-                        android.graphics.Path path = new android.graphics.Path();
-                        path.moveTo(centerX - halfWidth, centerY - halfHeight);
-                        path.lineTo(centerX, centerY + halfHeight);
-                        path.lineTo(centerX + halfWidth, centerY - halfHeight);
-                        canvas.drawPath(path, paint);
-                    }
-
-                    @Override
-                    public void setAlpha(int alpha) { paint.setAlpha(alpha); }
-
-                    @Override
-                    public void setColorFilter(android.graphics.ColorFilter colorFilter) { paint.setColorFilter(colorFilter); }
-
-                    @Override
-                    public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-
-                    @Override
-                    public int getIntrinsicWidth() { return dp(20); }
-
-                    @Override
-                    public int getIntrinsicHeight() { return dp(20); }
-                };
-                android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
-                        new android.graphics.drawable.Drawable[] { background, arrow });
-                layers.setLayerGravity(1, android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
-                layers.setLayerInsetEnd(1, dp(12));
-                int minRightPadding = dp(36);
-                if (view.getPaddingRight() < minRightPadding) {
-                    view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), minRightPadding, view.getPaddingBottom());
-                }
-                view.setBackground(layers);
-                return;
-            }
-            view.setBackground(background);
         }
+        if (view instanceof Spinner) {
+            // Use the same thin chevron for default and styled selects.
+            String explicitColor = props.getTextColorState() == null ? props.getTextColor() : props.getTextColorState().get();
+            String themedColor = switch (props.getTone()) {
+                case PRIMARY -> theme.colors().textPrimary();
+                case SECONDARY, DISABLED -> theme.colors().textSecondary();
+                case INVERTED -> theme.colors().background();
+            };
+            int arrowColor = color(explicitColor == null ? themedColor : explicitColor);
+            android.graphics.drawable.Drawable arrow = new android.graphics.drawable.Drawable() {
+                private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+                {
+                    paint.setStyle(android.graphics.Paint.Style.STROKE);
+                    paint.setStrokeWidth(dp(1));
+                    paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                    paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                    paint.setColor(arrowColor);
+                }
+
+                @Override
+                public void draw(android.graphics.Canvas canvas) {
+                    android.graphics.Rect bounds = getBounds();
+                    float centerX = bounds.exactCenterX();
+                    float centerY = bounds.exactCenterY();
+                    float halfWidth = dp(5);
+                    float halfHeight = dp(3);
+                    android.graphics.Path path = new android.graphics.Path();
+                    path.moveTo(centerX - halfWidth, centerY - halfHeight);
+                    path.lineTo(centerX, centerY + halfHeight);
+                    path.lineTo(centerX + halfWidth, centerY - halfHeight);
+                    canvas.drawPath(path, paint);
+                }
+
+                @Override
+                public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+
+                @Override
+                public void setColorFilter(android.graphics.ColorFilter colorFilter) { paint.setColorFilter(colorFilter); }
+
+                @Override
+                public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+
+                @Override
+                public int getIntrinsicWidth() { return dp(20); }
+
+                @Override
+                public int getIntrinsicHeight() { return dp(20); }
+            };
+            android.graphics.drawable.Drawable base = background != null ? background : new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);
+            android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
+                    new android.graphics.drawable.Drawable[] { base, arrow });
+            layers.setLayerGravity(1, android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+            layers.setLayerInsetEnd(1, dp(12));
+            int minRightPadding = dp(36);
+            if (view.getPaddingRight() < minRightPadding) {
+                view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), minRightPadding, view.getPaddingBottom());
+            }
+            view.setBackground(layers);
+            return;
+        }
+        if (background != null) view.setBackground(background);
     }
 
     private View createDatePicker(DatePicker component, List<Runnable> cleanup) {
