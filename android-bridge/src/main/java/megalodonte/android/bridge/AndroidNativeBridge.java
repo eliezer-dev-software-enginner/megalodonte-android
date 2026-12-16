@@ -341,6 +341,7 @@ public final class AndroidNativeBridge implements NativeBridge {
         checkThread();
         close();
         this.events = events;
+        host.setBackgroundColor(color(ThemeManager.theme().colors().background()));
         host.addView(create(root), new ViewGroup.LayoutParams(-1, -1));
     }
     private View create(Component component) {
@@ -1269,6 +1270,14 @@ public final class AndroidNativeBridge implements NativeBridge {
         }
     }
 
+    /** Paints a shared LinearGradient into a native GradientDrawable. */
+    private void paintGradient(GradientDrawable drawable, megalodonte.common_platform.LinearGradient gradient) {
+        List<String> stops = gradient.colors();
+        int[] colors = new int[stops.size()];
+        for (int i = 0; i < colors.length; i++) colors[i] = color(stops.get(i));
+        drawable.setOrientation(gradientOrientation(gradient.angle()));
+        drawable.setColors(colors);
+    }
     private static GradientDrawable.Orientation gradientOrientation(int angle) {
         return switch (angle) {
             case 45 -> GradientDrawable.Orientation.BL_TR;
@@ -1285,11 +1294,7 @@ public final class AndroidNativeBridge implements NativeBridge {
     private void styleCard(View surface, CardProps props, ThemeInterface theme) {
         GradientDrawable background = new GradientDrawable();
         if (props.hasBgGradient()) {
-            String[] stops = props.getBgGradient();
-            int[] colors = new int[stops.length];
-            for (int i = 0; i < stops.length; i++) colors[i] = color(stops[i]);
-            background.setOrientation(gradientOrientation(props.getBgGradientAngle()));
-            background.setColors(colors);
+            paintGradient(background, props.getBgGradient());
         } else {
             background.setColor(color(props.getBgColor() == null
                 ? theme.colors().surface() : props.getBgColor()));
@@ -1531,6 +1536,12 @@ public final class AndroidNativeBridge implements NativeBridge {
                     throw new IllegalStateException("Could not load container background", error);
                 }
             }
+            if (container.hasBgGradient()) {
+                GradientDrawable gradient = new GradientDrawable();
+                paintGradient(gradient, container.getBgGradient());
+                view.setBackground(gradient);
+                return;
+            }
             if (container.isThemeBackground()) {
                 view.setBackgroundColor(color(theme.colors().background()));
                 return;
@@ -1540,8 +1551,11 @@ public final class AndroidNativeBridge implements NativeBridge {
                 return;
             }
         }
-        view.setBackgroundColor(color(layout.props().getBgColor() == null
-            ? theme.colors().background() : layout.props().getBgColor()));
+        // Sem cor explícita o layout é transparente, como no desktop: o fundo
+        // do tema fica no host (mount/applyTheme), senão uma Row dentro de um
+        // Card ou Container colorido aparecia branca.
+        if (layout.props().getBgColor() == null) view.setBackground(null);
+        else view.setBackgroundColor(color(layout.props().getBgColor()));
     }
 
     private int imeAction(Input input) {
@@ -1569,7 +1583,9 @@ public final class AndroidNativeBridge implements NativeBridge {
 
     private void styleButton(android.widget.Button b, ButtonProps p, ThemeInterface theme) {
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(color(p.resolveBackgroundColor(theme)));
+        megalodonte.common_platform.LinearGradient gradient = p.resolveBackgroundGradient();
+        if (gradient != null) paintGradient(shape, gradient);
+        else shape.setColor(color(p.resolveBackgroundColor(theme)));
         shape.setCornerRadius(dp(p.resolveBorderRadius(theme)));
         int borderWidth = p.resolveBorderWidth(theme);
         if (borderWidth > 0) shape.setStroke(dp(borderWidth), color(p.resolveBorderColor(theme)));

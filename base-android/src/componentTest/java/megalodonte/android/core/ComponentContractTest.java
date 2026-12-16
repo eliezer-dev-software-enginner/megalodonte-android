@@ -192,11 +192,18 @@ public final class ComponentContractTest {
                 "Native Card must retain its shared props and one child");
         megalodonte.props.CardProps gradientCard = new megalodonte.props.CardProps()
                 .bgGradient("#07529B", "#00345F").borderRadius(0, 0, 24, 24);
-        require(gradientCard.hasBgGradient() && gradientCard.getBgGradient().length == 2
-                        && gradientCard.getBgGradientAngle() == 0
+        require(gradientCard instanceof megalodonte.contracts.GradientBackgroundContract<?>
+                        && gradientCard.getBgGradient().colors().size() == 2
+                        && gradientCard.getBgGradient().angle() == 0
                         && gradientCard.hasCornerRadii() && gradientCard.getCornerRadii()[2] == 24
                         && gradientCard.getCornerRadii()[0] == 0,
                 "Card must retain a gradient background and per-corner radii");
+        megalodonte.props.ButtonProps gradientButton = new megalodonte.props.ButtonProps().bgGradient(270, "#07529B", "#00345F");
+        require(gradientButton.resolveBackgroundGradient().angle() == 270
+                        && gradientButton.outlined().resolveBackgroundGradient() == null,
+                "Button gradient must only paint the FILLED style");
+        require(new megalodonte.props.ContainerProps().bgGradient("#FFFFFF", "#EEEEEE").hasBgGradient(),
+                "Container must retain its gradient background");
         int[] taps = {0};
         megalodonte.components.Clickable clickable =
                 new megalodonte.components.Clickable(new Text("Tap")).onClick(() -> taps[0]++);

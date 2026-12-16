@@ -7,7 +7,8 @@ import megalodonte.common_platform.ButtonSize;
 import megalodonte.common_platform.ButtonStyle;
 import megalodonte.common_platform.ButtonVariant;
 
-public class ButtonProps extends TextProps implements megalodonte.contracts.ButtonPropsContract<ButtonProps> {
+public class ButtonProps extends TextProps implements megalodonte.contracts.ButtonPropsContract<ButtonProps>,
+        megalodonte.contracts.GradientBackgroundContract<ButtonProps> {
     private boolean fillWidth;
     private int height = -2;
 
@@ -22,6 +23,17 @@ public class ButtonProps extends TextProps implements megalodonte.contracts.Butt
     private int borderWidth, borderRadius;
     private int paddingTop = UNSET, paddingRight = UNSET, paddingDown = UNSET, paddingLeft = UNSET;
     private boolean iconOnRight;
+    private megalodonte.common_platform.LinearGradient bgGradient;
+
+    /** Fills the button with a gradient; only the FILLED style paints it. Takes precedence over bgColor. */
+    @Override public ButtonProps bgGradient(megalodonte.common_platform.LinearGradient gradient) {
+        bgGradient = java.util.Objects.requireNonNull(gradient); return this;
+    }
+    @Override public megalodonte.common_platform.LinearGradient getBgGradient() { return bgGradient; }
+    /** The gradient to paint, or null when the button is not FILLED or has none. */
+    public megalodonte.common_platform.LinearGradient resolveBackgroundGradient() {
+        return style == ButtonStyle.FILLED ? bgGradient : null;
+    }
 
     @Override public ButtonProps fontSize(int value) { super.fontSize(value); return this; }
     @Override public ButtonProps fontSize(ReadableState<Integer> state) { super.fontSize(state); return this; }
