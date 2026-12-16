@@ -71,6 +71,7 @@ import megalodonte.components.Scroll;
 import megalodonte.components.Select;
 import megalodonte.components.DatePicker;
 import megalodonte.components.Card;
+import megalodonte.components.Clickable;
 import megalodonte.components.GridFlow;
 import megalodonte.components.SimpleTable;
 import megalodonte.components.Image;
@@ -434,6 +435,8 @@ public final class AndroidNativeBridge implements NativeBridge {
                 card.props().hasFillHeight() ? -1
                     : card.props().hasFixedHeight() ? dp(card.props().getHeight()) : -2));
             view = surface;
+        } else if (component instanceof Clickable clickable) {
+            view = createClickable(clickable);
         } else if (component instanceof Stack stack) {
             FrameLayout frame = new FrameLayout(host.getContext());
             for (Stack.Placement placement : stack.placements()) {
@@ -680,6 +683,31 @@ public final class AndroidNativeBridge implements NativeBridge {
             throw new IllegalArgumentException("Duplicate component id: " + component.bridgeId());
         if (!cleanup.isEmpty()) componentCleanup.put(component.bridgeId(), cleanup);
         return view;
+    }
+    private View createClickable(Clickable clickable) {
+        FrameLayout surface = new FrameLayout(host.getContext());
+        View child = create(clickable.content());
+        ViewGroup.LayoutParams requested = child.getLayoutParams();
+        surface.addView(child, new FrameLayout.LayoutParams(
+            requested == null ? -2 : requested.width,
+            requested == null ? -2 : requested.height));
+        surface.setLayoutParams(new ViewGroup.LayoutParams(
+            requested != null && requested.width == -1 ? -1 : -2,
+            requested != null && requested.height == -1 ? -1 : -2));
+        int ripple = color(ThemeManager.theme().colors().hover());
+        surface.setForeground(new RippleDrawable(ColorStateList.valueOf(ripple), null, null));
+        surface.setClickable(true);
+        surface.setFocusable(true);
+        surface.setEnabled(clickable.isEnabled());
+        surface.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host,
+                    android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(android.widget.Button.class.getName());
+            }
+        });
+        surface.setOnClickListener(ignored -> clickable.performClick());
+        return surface;
     }
     private void mountListBlock(LinearLayout layout, LinearComponent container, ForEach<?> forEach) {
         View anchor = new View(host.getContext());
@@ -1241,12 +1269,40 @@ public final class AndroidNativeBridge implements NativeBridge {
         }
     }
 
+    private static GradientDrawable.Orientation gradientOrientation(int angle) {
+        return switch (angle) {
+            case 45 -> GradientDrawable.Orientation.BL_TR;
+            case 90 -> GradientDrawable.Orientation.BOTTOM_TOP;
+            case 135 -> GradientDrawable.Orientation.BR_TL;
+            case 180 -> GradientDrawable.Orientation.RIGHT_LEFT;
+            case 225 -> GradientDrawable.Orientation.TR_BL;
+            case 270 -> GradientDrawable.Orientation.TOP_BOTTOM;
+            case 315 -> GradientDrawable.Orientation.TL_BR;
+            default -> GradientDrawable.Orientation.LEFT_RIGHT;
+        };
+    }
+
     private void styleCard(View surface, CardProps props, ThemeInterface theme) {
         GradientDrawable background = new GradientDrawable();
-        background.setColor(color(props.getBgColor() == null
-            ? theme.colors().surface() : props.getBgColor()));
-        background.setCornerRadius(dp(props.getBorderRadius() > 0
-            ? props.getBorderRadius() : theme.border().radiusMd()));
+        if (props.hasBgGradient()) {
+            String[] stops = props.getBgGradient();
+            int[] colors = new int[stops.length];
+            for (int i = 0; i < stops.length; i++) colors[i] = color(stops[i]);
+            background.setOrientation(gradientOrientation(props.getBgGradientAngle()));
+            background.setColors(colors);
+        } else {
+            background.setColor(color(props.getBgColor() == null
+                ? theme.colors().surface() : props.getBgColor()));
+        }
+        if (props.hasCornerRadii()) {
+            int[] corners = props.getCornerRadii();
+            float[] radii = new float[8];
+            for (int i = 0; i < 4; i++) radii[i * 2] = radii[i * 2 + 1] = dp(corners[i]);
+            background.setCornerRadii(radii);
+        } else {
+            background.setCornerRadius(dp(props.getBorderRadius() > 0
+                ? props.getBorderRadius() : theme.border().radiusMd()));
+        }
         if (props.getBorderWidth() > 0)
             background.setStroke(dp(props.getBorderWidth()), color(props.getBorderColor() == null
                 ? theme.colors().border() : props.getBorderColor()));

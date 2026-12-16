@@ -190,6 +190,22 @@ public final class ComponentContractTest {
                         && card.props() == cardProps && card.children().size() == 1
                         && cardProps.hasFillWidth() && cardProps.hasFixedHeight(),
                 "Native Card must retain its shared props and one child");
+        megalodonte.props.CardProps gradientCard = new megalodonte.props.CardProps()
+                .bgGradient("#07529B", "#00345F").borderRadius(0, 0, 24, 24);
+        require(gradientCard.hasBgGradient() && gradientCard.getBgGradient().length == 2
+                        && gradientCard.getBgGradientAngle() == 0
+                        && gradientCard.hasCornerRadii() && gradientCard.getCornerRadii()[2] == 24
+                        && gradientCard.getCornerRadii()[0] == 0,
+                "Card must retain a gradient background and per-corner radii");
+        int[] taps = {0};
+        megalodonte.components.Clickable clickable =
+                new megalodonte.components.Clickable(new Text("Tap")).onClick(() -> taps[0]++);
+        clickable.performClick();
+        clickable.setEnabled(false);
+        clickable.performClick();
+        require(clickable instanceof megalodonte.contracts.ClickableContract<?, ?>
+                        && taps[0] == 1 && clickable.children().size() == 1 && !clickable.isEnabled(),
+                "Clickable must keep one child, its callback and its enabled state");
         megalodonte.props.CanvaProps canvaProps = new megalodonte.props.CanvaProps()
                 .width(200).height(120).borderColor("#445566").borderWidth(2);
         megalodonte.components.layout_components.Canva canva =
