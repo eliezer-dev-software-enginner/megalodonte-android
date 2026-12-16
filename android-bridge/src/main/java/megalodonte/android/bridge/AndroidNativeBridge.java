@@ -72,6 +72,9 @@ import megalodonte.components.Select;
 import megalodonte.components.DatePicker;
 import megalodonte.components.Card;
 import megalodonte.components.Clickable;
+import megalodonte.components.Circle;
+import megalodonte.components.Square;
+import megalodonte.props.ShapeProps;
 import megalodonte.components.GridFlow;
 import megalodonte.components.SimpleTable;
 import megalodonte.components.Image;
@@ -438,14 +441,29 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = surface;
         } else if (component instanceof Clickable clickable) {
             view = createClickable(clickable);
+        } else if (component instanceof Square square) {
+            View shape = new View(host.getContext());
+            styleShape(shape, square.props(), false, ThemeManager.theme());
+            shape.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            shape.setLayoutParams(new ViewGroup.LayoutParams(dp(square.size()), dp(square.size())));
+            view = shape;
+        } else if (component instanceof Circle circle) {
+            View shape = new View(host.getContext());
+            styleShape(shape, circle.props(), true, ThemeManager.theme());
+            shape.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            shape.setLayoutParams(new ViewGroup.LayoutParams(dp(circle.diameter()), dp(circle.diameter())));
+            view = shape;
         } else if (component instanceof Stack stack) {
             FrameLayout frame = new FrameLayout(host.getContext());
+            frame.setClipChildren(false);
             for (Stack.Placement placement : stack.placements()) {
                 View childView = create(placement.component());
                 ViewGroup.LayoutParams requested = childView.getLayoutParams();
                 FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     requested == null ? -2 : requested.width,
                     requested == null ? -2 : requested.height);
+                // Como o StackPane do desktop: filhos comuns ficam centralizados.
+                params.gravity = stack.isAlignTopLeft() ? Gravity.TOP | Gravity.START : Gravity.CENTER;
                 if (placement.corner() != null) {
                     params.gravity = switch (placement.corner()) {
                         case TOP_LEFT -> Gravity.TOP | Gravity.START;
@@ -643,11 +661,16 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = field;
         } else if (component instanceof Show show) {
             FrameLayout field = new FrameLayout(host.getContext());
+            field.setClipChildren(false);
             for (Component child : show.children())
                 field.addView(create(child), new FrameLayout.LayoutParams(-1, -2));
             view = field;
         } else if (component instanceof LinearComponent container) {
             LinearLayout layout = new BoundedLinearLayout(host.getContext(), container.props());
+            // Como no JavaFX, o layout não corta o que o filho desenha fora dele
+            // (sombras de Card, por exemplo).
+            layout.setClipChildren(false);
+            layout.setClipToPadding(false);
             if (container.props().getOnClick() != null)
                 layout.setOnClickListener(v -> container.props().getOnClick().run());
             layout.setOrientation(component instanceof Row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
@@ -695,8 +718,17 @@ public final class AndroidNativeBridge implements NativeBridge {
         surface.setLayoutParams(new ViewGroup.LayoutParams(
             requested != null && requested.width == -1 ? -1 : -2,
             requested != null && requested.height == -1 ? -1 : -2));
-        int ripple = color(ThemeManager.theme().colors().hover());
-        surface.setForeground(new RippleDrawable(ColorStateList.valueOf(ripple), null, null));
+        // A sombra do filho (ex.: Card com elevação) passa da borda; sem isso
+        // ela sai cortada em retângulo. O ripple usa o formato do filho como
+        // máscara para respeitar cantos arredondados e não vazar.
+        surface.setClipChildren(false);
+        // Ripple translúcido (~12%) sobre o conteúdo: uma cor sólida o apagaria.
+        int ripple = (color(ThemeManager.theme().colors().textPrimary()) & 0x00FFFFFF) | 0x1F000000;
+        Drawable childShape = child.getBackground();
+        Drawable mask = childShape != null && childShape.getConstantState() != null
+            ? childShape.getConstantState().newDrawable().mutate()
+            : new android.graphics.drawable.ColorDrawable(Color.WHITE);
+        surface.setForeground(new RippleDrawable(ColorStateList.valueOf(ripple), null, mask));
         surface.setClickable(true);
         surface.setFocusable(true);
         surface.setEnabled(clickable.isEnabled());
@@ -821,7 +853,8 @@ public final class AndroidNativeBridge implements NativeBridge {
         return new BackendContract("android", BackendContract.CURRENT_VERSION,
             Set.of(Capability.TEXT, Capability.BUTTON, Capability.CONTAINER, Capability.REACTIVE_STATE, Capability.THEME_TOKENS,
                 Capability.INPUT, Capability.CHECKBOX, Capability.SWITCH, Capability.PROGRESS, Capability.ROW, Capability.COLUMN,
-                Capability.SCROLL, Capability.CONDITIONAL_RENDERING, Capability.SPACING, Capability.LIST_RENDERING));
+                Capability.SCROLL, Capability.CONDITIONAL_RENDERING, Capability.SPACING, Capability.LIST_RENDERING,
+                Capability.IMAGE));
     }
     @Override public void applyTheme(ThemeInterface theme) {
         checkThread();
@@ -851,6 +884,8 @@ public final class AndroidNativeBridge implements NativeBridge {
                 styleDatePicker(field, datePicker.props, theme);
                 return;
             }
+            if (component instanceof Square square) styleShape(view, square.props(), false, theme);
+            if (component instanceof Circle circle) styleShape(view, circle.props(), true, theme);
             if (component instanceof Card card) {
                 styleCard(view, card.props(), theme);
                 return;
@@ -1252,6 +1287,19 @@ public final class AndroidNativeBridge implements NativeBridge {
         }
     }
 
+    private void styleShape(View view, ShapeProps props, boolean oval, ThemeInterface theme) {
+        GradientDrawable shape = new GradientDrawable();
+        if (oval) shape.setShape(GradientDrawable.OVAL);
+        else shape.setCornerRadius(dp(props.getBorderRadius()));
+        if (props.hasBgGradient()) paintGradient(shape, props.getBgGradient());
+        else shape.setColor(color(props.getBgColor() == null ? theme.colors().hover() : props.getBgColor()));
+        if (props.getBorderWidth() > 0 || props.getBorderColor() != null) {
+            int width = props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width());
+            shape.setStroke(dp(width), color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()));
+        }
+        view.setBackground(shape);
+    }
     /** Paints a shared LinearGradient into a native GradientDrawable. */
     private void paintGradient(GradientDrawable drawable, megalodonte.common_platform.LinearGradient gradient) {
         List<String> stops = gradient.colors();
@@ -1290,9 +1338,12 @@ public final class AndroidNativeBridge implements NativeBridge {
             background.setCornerRadius(dp(props.getBorderRadius() > 0
                 ? props.getBorderRadius() : theme.border().radiusMd()));
         }
-        if (props.getBorderWidth() > 0)
-            background.setStroke(dp(props.getBorderWidth()), color(props.getBorderColor() == null
+        // borderColor sozinho também liga a borda, com a espessura do tema.
+        if (props.getBorderWidth() > 0 || props.getBorderColor() != null) {
+            int width = props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width());
+            background.setStroke(dp(width), color(props.getBorderColor() == null
                 ? theme.colors().border() : props.getBorderColor()));
+        }
         surface.setBackground(background);
         surface.setElevation(dp(4));
         int[] padding = props.getPadding();

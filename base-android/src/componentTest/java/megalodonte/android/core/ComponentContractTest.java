@@ -204,6 +204,16 @@ public final class ComponentContractTest {
                 "Button gradient must only paint the FILLED style");
         require(new megalodonte.props.ContainerProps().bgGradient("#FFFFFF", "#EEEEEE").hasBgGradient(),
                 "Container must retain its gradient background");
+        megalodonte.props.ShapeProps shapeProps = new megalodonte.props.ShapeProps().bgColor("#EEF2F7").borderRadius(14);
+        megalodonte.components.Square square = new megalodonte.components.Square(56, shapeProps);
+        megalodonte.components.Circle circle = new megalodonte.components.Circle(40);
+        megalodonte.components.layout_components.Stack iconStack =
+                new megalodonte.components.layout_components.Stack().children(square, new Text("icon"));
+        require(shapeProps instanceof megalodonte.contracts.ShapePropsContract<?>
+                        && square.size() == 56 && square.props().getBorderRadius() == 14
+                        && circle.diameter() == 40 && circle.props().getBgColor() == null
+                        && !iconStack.isAlignTopLeft() && iconStack.alignTopLeft().isAlignTopLeft(),
+                "Shapes must keep size and props; Stack centers children unless aligned top-left");
         int[] taps = {0};
         megalodonte.components.Clickable clickable =
                 new megalodonte.components.Clickable(new Text("Tap")).onClick(() -> taps[0]++);
