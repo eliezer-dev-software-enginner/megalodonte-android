@@ -21,6 +21,49 @@ public final class Context implements AutoCloseable {
         this.restoredState = Map.copyOf(restoredState);
     }
 
+    private megalodonte.base.route.RouterBase router;
+    private java.util.function.Consumer<Boolean> backListener = available -> {};
+    private boolean backAvailable;
+
+    /**
+     * Binds a router to this context, as on desktop:
+     * {@code context.useRouter(new Router(table)).start()}.
+     * @param router router that will mount the screens
+     * @return a builder whose {@link RouterBuilder#start()} shows the entrypoint
+     */
+    public RouterBuilder useRouter(megalodonte.base.route.RouterBase router) {
+        this.router = Objects.requireNonNull(router);
+        router.bind(this);
+        return new RouterBuilder(router);
+    }
+
+    /** Result of {@link #useRouter}; same shape as the desktop builder. */
+    public static final class RouterBuilder {
+        private final megalodonte.base.route.RouterBase router;
+        RouterBuilder(megalodonte.base.route.RouterBase router) { this.router = router; }
+        public void start() { router.start(); }
+    }
+
+    /**
+     * Handles the system Back action: the router returns to the previous
+     * route. Called by the platform host.
+     * @return false when there is nothing to go back to, so the host applies
+     *         the platform default
+     */
+    public boolean handleBack() { return router != null && router.back(); }
+
+    /** Router hook: tells the host whether Back has a destination. */
+    public void backAvailabilityChanged(boolean available) {
+        backAvailable = available;
+        backListener.accept(available);
+    }
+
+    /** Host hook: notified whenever Back starts or stops having a destination. */
+    public void onBackAvailabilityChanged(java.util.function.Consumer<Boolean> listener) {
+        backListener = Objects.requireNonNull(listener);
+        listener.accept(backAvailable);
+    }
+
     /** Registers cleanup to run when this context closes.
      * @param cleanup cleanup action
      */
@@ -53,6 +96,10 @@ public final class Context implements AutoCloseable {
         runtime = null;
         this.screen = screen;
         runtime = new BridgeRuntime(bridge, screen.render());
+    }
+    /** Re-renders whatever screen is mounted (for example after a theme change); no-op before the first screen. */
+    public void refreshView() {
+        if (screen != null) updateView(screen);
     }
     public Map<String, String> saveState() { return screen == null ? Map.of() : Map.copyOf(screen.saveState()); }
     public void useView(Class<? extends ScreenComponent> screen) {

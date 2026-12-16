@@ -194,6 +194,35 @@ public final class BridgeTest {
                     require(router.back() && "List".equals(((Text) routeBridge.root).value()), "Back must restore the previous route");
                     require(!router.back(), "Back at the entry route must return false");
                 }))) { }
+        FakeBridge v5Bridge = new FakeBridge();
+        java.util.List<Boolean> backStates = new java.util.ArrayList<>();
+        try (Context ignored = MegalodonteApp.launch(v5Bridge, Map.of(), () ->
+                MegalodonteApp.run(context -> {
+                    context.onBackAvailabilityChanged(backStates::add);
+                    var table = new megalodonte.base.route.RouteTable(java.util.Set.of(
+                            new megalodonte.base.route.Route("HOME", ctx -> () -> new Text("Home")),
+                            new megalodonte.base.route.Route("DETAILS/${id}",
+                                    ctx -> () -> new Text("Details " + ctx.getParams().get("id"))),
+                            new megalodonte.base.route.Route("SYNC", ctx -> () -> new Text("Sync"),
+                                    new megalodonte.base.route.RouteProps("Sincronizar"))
+                    ), "HOME");
+                    var router = new megalodonte.router.v5.Router(table);
+                    context.useRouter(router).start();
+                    require("Home".equals(((Text) v5Bridge.root).value()), "v5 router must mount the entrypoint");
+                    router.navigate("DETAILS/42");
+                    require("Details 42".equals(((Text) v5Bridge.root).value()), "Route params must reach the screen");
+                    require(context.handleBack() && "Home".equals(((Text) v5Bridge.root).value()),
+                            "System Back must return to the previous route");
+                    router.navigate("DETAILS/7");
+                    router.navigateAndCloseOthers("SYNC");
+                    require("Sync".equals(((Text) v5Bridge.root).value()) && !router.canGoBack() && !context.handleBack(),
+                            "navigateAndCloseOthers must clear the back stack");
+                    boolean missing = false;
+                    try { router.navigate("NOPE"); } catch (megalodonte.base.route.RouteNotFoundException expected) { missing = true; }
+                    require(missing && "SYNC".equals(router.currentPath()), "Unknown routes must fail without navigating");
+                }))) { }
+        require(backStates.equals(java.util.List.of(false, false, true, false, true, false)),
+                "Host must learn when Back gains or loses a destination: " + backStates);
         System.out.println("Bridge, lifecycle and unchanged desktop welcome client tests passed");
     }
 }
