@@ -84,6 +84,6 @@ public final class AndroidMenuBar {
     }
 
     private static int color(String value) {
-        return "transparent".equals(value) ? Color.TRANSPARENT : Color.parseColor(value);
+        return AndroidColors.parse(value);
     }
 }

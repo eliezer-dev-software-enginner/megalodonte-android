@@ -815,26 +815,8 @@ public final class AndroidNativeBridge implements NativeBridge {
     }
     private int dp(int value) { return Math.round(value * host.getResources().getDisplayMetrics().density); }
     private int dimension(double value) { return value < 0 ? (int) value : dp((int) Math.round(value)); }
-    /**
-     * Parses a color string into an Android color int.
-     *
-     * <p>Supports {@code transparent} and the formats accepted by {@link Color#parseColor(String)}.
-     * Eight-digit hex colors are interpreted as CSS-style {@code #RRGGBBAA} and converted to
-     * Android's {@code #AARRGGBB} format.</p>
-     *
-     * @param value color value to parse
-     * @return Android color int
-     */
-    private int color(String value) {
-        if ("transparent".equals(value)) return Color.TRANSPARENT;
-        String trimmed = value == null ? "" : value.trim();
-        if (trimmed.length() == 9 && trimmed.charAt(0) == '#') {
-            String rrggbb = trimmed.substring(1, 7);
-            String aa = trimmed.substring(7, 9);
-            return Color.parseColor("#" + aa + rrggbb);
-        }
-        return Color.parseColor(trimmed);
-    }
+    /** Parses a color with the shared CSS rules; see {@link AndroidColors}. */
+    private int color(String value) { return AndroidColors.parse(value); }
     @Override public BackendContract contract() {
         return new BackendContract("android", BackendContract.CURRENT_VERSION,
             Set.of(Capability.TEXT, Capability.BUTTON, Capability.CONTAINER, Capability.REACTIVE_STATE, Capability.THEME_TOKENS,
