@@ -712,12 +712,16 @@ public final class AndroidNativeBridge implements NativeBridge {
         FrameLayout surface = new FrameLayout(host.getContext());
         View child = create(clickable.content());
         ViewGroup.LayoutParams requested = child.getLayoutParams();
-        surface.addView(child, new FrameLayout.LayoutParams(
-            requested == null ? -2 : requested.width,
-            requested == null ? -2 : requested.height));
-        surface.setLayoutParams(new ViewGroup.LayoutParams(
-            requested != null && requested.width == -1 ? -1 : -2,
-            requested != null && requested.height == -1 ? -1 : -2));
+        int width = requested == null ? -2 : requested.width;
+        int height = requested == null ? -2 : requested.height;
+        // Layouts recebem a largura do pai (linearParams); aqui o pai é o
+        // Clickable, então ele lê o fillWidth/fillHeight do próprio layout.
+        if (clickable.content() instanceof LinearComponent layout) {
+            width = dimension(layout.props().getWidth());
+            height = dimension(layout.props().getHeight());
+        }
+        surface.addView(child, new FrameLayout.LayoutParams(width, height));
+        surface.setLayoutParams(new ViewGroup.LayoutParams(width == -1 ? -1 : -2, height == -1 ? -1 : -2));
         // A sombra do filho (ex.: Card com elevação) passa da borda; sem isso
         // ela sai cortada em retângulo. O ripple usa o formato do filho como
         // máscara para respeitar cantos arredondados e não vazar.
