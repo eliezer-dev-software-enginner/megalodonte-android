@@ -190,6 +190,9 @@ public final class ComponentContractTest {
                         && card.props() == cardProps && card.children().size() == 1
                         && cardProps.hasFillWidth() && cardProps.hasFixedHeight(),
                 "Native Card must retain its shared props and one child");
+        require(new megalodonte.props.CardProps().getElevation() == 4
+                        && new megalodonte.props.CardProps().elevation(0).getElevation() == 0,
+                "Card elevation defaults to 4 and accepts a flat card");
         megalodonte.props.CardProps gradientCard = new megalodonte.props.CardProps()
                 .bgGradient("#07529B", "#00345F").borderRadius(0, 0, 24, 24);
         require(gradientCard instanceof megalodonte.contracts.GradientBackgroundContract<?>
@@ -214,6 +217,9 @@ public final class ComponentContractTest {
                         && circle.diameter() == 40 && circle.props().getBgColor() == null
                         && !iconStack.isAlignTopLeft() && iconStack.alignTopLeft().isAlignTopLeft(),
                 "Shapes must keep size and props; Stack centers children unless aligned top-left");
+        int[] sides = new megalodonte.props.ColumnProps().paddingAll(20).paddingTop(0).paddingLeft(8).paddingRight(8).getPaddingSides();
+        require(sides[0] == 0 && sides[1] == 8 && sides[2] == 20 && sides[3] == 8,
+                "Layout padding per side must fall back to paddingAll");
         int[] taps = {0};
         megalodonte.components.Clickable clickable =
                 new megalodonte.components.Clickable(new Text("Tap")).onClick(() -> taps[0]++);

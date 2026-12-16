@@ -656,6 +656,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = field;
         } else if (component instanceof Scroll scroll) {
             ScrollView field = new ScrollView(host.getContext());
+            clipToOwnBounds(field);
             field.setFillViewport(true);
             field.addView(create(scroll.children().get(0)), new ScrollView.LayoutParams(-1, -2));
             view = field;
@@ -686,8 +687,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             };
             layout.setGravity(verticalGravity | horizontalGravity);
             styleLayoutBackground(layout, container, ThemeManager.theme());
-            int padding = dp(container.props().getPadding());
-            layout.setPadding(padding, padding, padding, padding);
+            applyLayoutPadding(layout, container.props());
             for (Component child : container.children()) {
                 if (child instanceof ForEach<?> forEach) {
                     mountListBlock(layout, container, forEach);
@@ -1287,6 +1287,21 @@ public final class AndroidNativeBridge implements NativeBridge {
         }
     }
 
+    private void applyLayoutPadding(View view, megalodonte.props.LayoutProps<?> props) {
+        int[] sides = props.getPaddingSides(); // top, right, down, left
+        view.setPadding(dp(sides[3]), dp(sides[0]), dp(sides[1]), dp(sides[2]));
+    }
+
+    /**
+     * Quem corta o conteúdo rolado de um ScrollView é o pai; como os layouts
+     * não cortam os filhos (para não cortar sombras), a rolagem passaria por
+     * cima dos vizinhos. O recorte pelo contorno vale independentemente do pai.
+     */
+    private static void clipToOwnBounds(View scroll) {
+        scroll.setOutlineProvider(android.view.ViewOutlineProvider.BOUNDS);
+        scroll.setClipToOutline(true);
+    }
+
     private void styleShape(View view, ShapeProps props, boolean oval, ThemeInterface theme) {
         GradientDrawable shape = new GradientDrawable();
         if (oval) shape.setShape(GradientDrawable.OVAL);
@@ -1345,7 +1360,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 ? theme.colors().border() : props.getBorderColor()));
         }
         surface.setBackground(background);
-        surface.setElevation(dp(4));
+        surface.setElevation(dp(props.getElevation()));
         int[] padding = props.getPadding();
         int fallback = theme.padding().xs();
         surface.setPadding(padding[3] < 0 ? fallback : dp(padding[3]),
@@ -1364,15 +1379,13 @@ public final class AndroidNativeBridge implements NativeBridge {
             background.setStroke(dp(props.getBorderWidth()), color(props.getBorderColor() == null
                 ? theme.colors().border() : props.getBorderColor()));
         surface.setBackground(background);
-        int padding = dp(props.getPadding());
-        surface.setPadding(padding, padding, padding, padding);
+        applyLayoutPadding(surface, props);
     }
 
     private void styleFlowRow(View surface, FlowRowProps props, ThemeInterface theme) {
         surface.setBackgroundColor(color(props.getBgColor() == null
             ? theme.colors().background() : props.getBgColor()));
-        int padding = dp(props.getPadding());
-        surface.setPadding(padding, padding, padding, padding);
+        applyLayoutPadding(surface, props);
         if (props.getOnClick() != null) surface.setOnClickListener(ignored -> props.getOnClick().run());
         ViewGroup.LayoutParams params = surface.getLayoutParams();
         if (params == null) params = new ViewGroup.LayoutParams(
@@ -1383,6 +1396,7 @@ public final class AndroidNativeBridge implements NativeBridge {
     private View createSimpleTable(SimpleTable<?> table, List<Runnable> cleanup) {
         BoundedTableScroll vertical = new BoundedTableScroll(host.getContext(), table.props());
         vertical.setFillViewport(true);
+        clipToOwnBounds(vertical);
         HorizontalScrollView horizontal = new HorizontalScrollView(host.getContext());
         LinearLayout rows = new LinearLayout(host.getContext());
         rows.setOrientation(LinearLayout.VERTICAL);

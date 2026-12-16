@@ -7,6 +7,7 @@ public final class CardProps implements megalodonte.contracts.CardPropsContract<
     private int width = -2, height = -2, borderWidth, borderRadius;
     private String bgColor, borderColor;
     private megalodonte.common_platform.LinearGradient bgGradient;
+    private int elevation = 4;
     private int[] cornerRadii;
     private int paddingTop = -1, paddingRight = -1, paddingDown = -1, paddingLeft = -1;
 
@@ -18,6 +19,9 @@ public final class CardProps implements megalodonte.contracts.CardPropsContract<
     public CardProps bgColor(String value) { bgColor = value; return this; }
     public CardProps borderColor(String value) { borderColor = value; return this; }
     public CardProps borderWidth(int value) { borderWidth = nonnegative(value); return this; }
+    /** Shadow depth in dp (default 4); 0 draws a flat card. */
+    @Override public CardProps elevation(int value) { elevation = nonnegative(value); return this; }
+    public int getElevation() { return elevation; }
     public CardProps borderRadius(int value) { borderRadius = nonnegative(value); cornerRadii = null; return this; }
     /**
      * Rounds each corner separately, in CSS order: top-left, top-right,
