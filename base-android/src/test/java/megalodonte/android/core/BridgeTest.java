@@ -223,6 +223,48 @@ public final class BridgeTest {
                 }))) { }
         require(backStates.equals(java.util.List.of(false, false, true, false, true, false)),
                 "Host must learn when Back gains or loses a destination: " + backStates);
+        final class LiveScreen implements ScreenComponent {
+            final String name; int renders, mounts, hides, shows, destroys;
+            final State<Integer> position = State.of(0);
+            LiveScreen(String name) { this.name = name; }
+            @Override public Component render() { renders++; return new Text(name); }
+            @Override public void onMount() { mounts++; }
+            @Override public void onHide() { hides++; }
+            @Override public void onShow() { shows++; }
+            @Override public void onDestroy() { destroys++; }
+        }
+        java.util.List<LiveScreen> created = new java.util.ArrayList<>();
+        FakeBridge liveBridge = new FakeBridge();
+        try (Context ignored = MegalodonteApp.launch(liveBridge, Map.of(), () ->
+                MegalodonteApp.run(context -> {
+                    java.util.function.Function<String, megalodonte.base.route.ScreenFactory> factory = name -> ctx -> {
+                        LiveScreen live = new LiveScreen(name); created.add(live); return live; };
+                    var router = new megalodonte.router.v5.Router(new megalodonte.base.route.RouteTable(java.util.Set.of(
+                            new megalodonte.base.route.Route("HOME", factory.apply("Home")),
+                            new megalodonte.base.route.Route("SYNC", factory.apply("Sync")),
+                            new megalodonte.base.route.Route("SETTINGS", factory.apply("Settings"))), "HOME"));
+                    context.useRouter(router).start();
+                    LiveScreen home = created.get(0);
+                    home.position.set(480);
+                    router.navigate("SYNC");
+                    require(home.hides == 1 && home.destroys == 0, "navigate must keep the previous screen alive");
+                    require(router.back() && created.size() == 2 && "Home".equals(((Text) liveBridge.root).value()),
+                            "Back must show the same instance, not a new one");
+                    require(home.mounts == 1 && home.shows == 1 && home.renders == 2 && home.position.get() == 480,
+                            "A kept screen re-renders with its state and gets onShow, not onMount");
+                    require(created.get(1).destroys == 1, "The screen left by Back must be destroyed");
+                    router.navigate("SYNC");
+                    router.navigate("SETTINGS");
+                    require(router.backTo("HOME") && "HOME".equals(router.currentPath()) && !router.canGoBack(),
+                            "backTo must return to the kept route");
+                    require(created.get(2).destroys == 1 && created.get(3).destroys == 1 && home.shows == 2,
+                            "backTo must destroy the screens above the target");
+                    require(!router.backTo("SYNC"), "backTo must fail for a route not on the stack");
+                    router.navigate("SYNC");
+                    router.navigateAndCloseOthers("SETTINGS");
+                    require(home.destroys == 1, "navigateAndCloseOthers must destroy the kept screens");
+                }))) { }
+        require(created.get(created.size() - 1).destroys == 1, "Closing the app must destroy the visible screen");
         System.out.println("Bridge, lifecycle and unchanged desktop welcome client tests passed");
     }
 }

@@ -220,6 +220,10 @@ public final class ComponentContractTest {
         int[] sides = new megalodonte.props.ColumnProps().paddingAll(20).paddingTop(0).paddingLeft(8).paddingRight(8).getPaddingSides();
         require(sides[0] == 0 && sides[1] == 8 && sides[2] == 20 && sides[3] == 8,
                 "Layout padding per side must fall back to paddingAll");
+        megalodonte.base.state.State<Integer> scrollPosition = megalodonte.base.state.State.of(120);
+        megalodonte.components.Scroll scroll = new megalodonte.components.Scroll(new Text("long")).scrollY(scrollPosition);
+        require(scroll.scrollYState() == scrollPosition && new megalodonte.components.Scroll(new Text("x")).scrollYState() == null,
+                "Scroll must keep its optional position state");
         int[] taps = {0};
         megalodonte.components.Clickable clickable =
                 new megalodonte.components.Clickable(new Text("Tap")).onClick(() -> taps[0]++);

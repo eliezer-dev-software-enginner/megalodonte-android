@@ -28,54 +28,86 @@ import megalodonte.base.route.v2.ScreenContextInterface;
  * ctx.navigateAndCloseOthers("HOME");  // clears the back stack
  * }</pre>
  *
- * <p>A single window shows one route at a time; navigating keeps a back
- * stack that the system Back button walks. Each visit builds a new screen.
- * The stack is not kept across Activity recreation.</p>
+ * <p>A single window shows one route at a time. {@code navigate} keeps the
+ * current screen <em>alive</em> on the back stack ({@code onHide}): Back shows
+ * that same instance again ({@code onShow}), with its fields and states. A
+ * screen is destroyed only when it leaves the stack. The stack is not kept
+ * across Activity recreation.</p>
  */
 public final class Router implements RouterBase {
+    private record Entry(String path, ScreenComponent screen) { }
+
     private final RouteTable table;
-    private final Deque<String> history = new ArrayDeque<>();
+    private final Deque<Entry> history = new ArrayDeque<>();
     private Context context;
-    private String currentPath;
+    private Entry current;
 
     public Router(RouteTable table) { this.table = Objects.requireNonNull(table, "table"); }
 
-    @Override public void bind(Context context) { this.context = Objects.requireNonNull(context, "context"); }
+    @Override public void bind(Context context) {
+        this.context = Objects.requireNonNull(context, "context");
+        context.onClose(this::destroyHistory);
+    }
 
     @Override public void start() {
-        history.clear();
-        show(table.entrypoint());
+        Entry next = create(table.entrypoint());
+        destroyHistory();
+        show(next, false, true);
     }
 
-    /** Shows {@code path}, pushing the current route onto the back stack. */
+    /** Shows {@code path} and keeps the current screen alive on the back stack. */
     public void navigate(String path) {
         Objects.requireNonNull(path, "path");
-        if (path.equals(currentPath)) return;
-        table.resolve(path);
-        if (currentPath != null) history.push(currentPath);
-        show(path);
+        if (current != null && path.equals(current.path())) return;
+        Entry next = create(path);
+        Entry previous = current;
+        if (previous != null) history.push(previous);
+        try {
+            show(next, true, true);
+        } catch (RuntimeException error) {
+            if (previous != null) history.pop();
+            throw error;
+        }
     }
 
-    /** Shows {@code path} and clears the back stack. */
+    /** Shows {@code path} and destroys every other screen, clearing the back stack. */
     public void navigateAndCloseOthers(String path) {
         Objects.requireNonNull(path, "path");
-        table.resolve(path);
-        history.clear();
-        if (!path.equals(currentPath)) show(path);
-        else notifyBackAvailability();
+        if (current != null && path.equals(current.path())) {
+            destroyHistory();
+            notifyBackAvailability();
+            return;
+        }
+        Entry next = create(path);
+        destroyHistory();
+        show(next, false, true);
     }
 
     @Override public boolean back() {
         if (history.isEmpty()) return false;
-        show(history.pop());
+        show(history.pop(), false, false);
+        return true;
+    }
+
+    /**
+     * Returns to the most recent {@code path} on the back stack, destroying the
+     * screens above it; that screen comes back with its state.
+     * @return true when {@code path} is the current route or was found on the stack
+     */
+    public boolean backTo(String path) {
+        Objects.requireNonNull(path, "path");
+        if (current != null && path.equals(current.path())) return true;
+        if (history.stream().noneMatch(entry -> entry.path().equals(path))) return false;
+        while (!history.peek().path().equals(path)) history.pop().screen().onDestroy();
+        show(history.pop(), false, false);
         return true;
     }
 
     @Override public boolean canGoBack() { return !history.isEmpty(); }
 
-    public String currentPath() { return currentPath; }
+    public String currentPath() { return current == null ? null : current.path(); }
 
-    private void show(String path) {
+    private Entry create(String path) {
         if (context == null) throw new IllegalStateException("Router must be bound with context.useRouter(router)");
         RouteTable.ResolvedRoute resolved = table.resolve(path);
         ScreenComponent screen;
@@ -87,9 +119,17 @@ public final class Router implements RouterBase {
             throw new IllegalStateException("Could not create the screen for route " + path, error);
         }
         if (screen == null) throw new IllegalStateException("Route returned no screen: " + path);
-        context.useView(screen);
-        currentPath = path;
+        return new Entry(path, screen);
+    }
+
+    private void show(Entry next, boolean keepCurrent, boolean firstShow) {
+        context.showView(next.screen(), keepCurrent, firstShow);
+        current = next;
         notifyBackAvailability();
+    }
+
+    private void destroyHistory() {
+        while (!history.isEmpty()) history.pop().screen().onDestroy();
     }
 
     private void notifyBackAvailability() {
@@ -109,6 +149,7 @@ public final class Router implements RouterBase {
         @Override public void navigateAndCloseOthers(String target) { Router.this.navigateAndCloseOthers(target); }
         @Override public Map<String, String> getParams() { return params; }
         @Override public boolean back() { return Router.this.back(); }
+        @Override public boolean backTo(String target) { return Router.this.backTo(target); }
         @Override public boolean canGoBack() { return Router.this.canGoBack(); }
         @Override public String currentPath() { return path; }
     }

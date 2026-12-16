@@ -10,6 +10,12 @@ public interface ScreenContextInterface extends megalodonte.contracts.ScreenCont
     /** Returns to the previous route; false when there is none. */
     boolean back();
 
+    /**
+     * Returns to the most recent {@code path} on the back stack, which comes
+     * back with its state; false when it is not on the stack.
+     */
+    boolean backTo(String path);
+
     boolean canGoBack();
 
     /** Identification of the route as navigated, e.g. {@code "DETAILS/42"}. */

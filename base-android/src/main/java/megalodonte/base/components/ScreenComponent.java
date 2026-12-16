@@ -31,6 +31,20 @@ public interface ScreenComponent extends megalodonte.contracts.ScreenComponentCo
     default void onDestroy() { }
 
     /**
+     * Called when the router navigates away but keeps this screen alive on the
+     * back stack: its views are released, its fields and states remain. The
+     * next call is either {@link #onShow()} or {@link #onDestroy()}.
+     */
+    default void onHide() { }
+
+    /**
+     * Called when a screen kept alive by the router is shown again, right after
+     * a new {@link #render()} of the same instance; {@link #onMount()} is not
+     * called again.
+     */
+    default void onShow() { }
+
+    /**
      * Returns the values that Android should retain when recreating this screen.
      * Keys and values must be non-null because the host stores them in a Bundle.
      */

@@ -659,6 +659,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             clipToOwnBounds(field);
             field.setFillViewport(true);
             field.addView(create(scroll.children().get(0)), new ScrollView.LayoutParams(-1, -2));
+            bindScrollPosition(field, scroll.scrollYState());
             view = field;
         } else if (component instanceof Show show) {
             FrameLayout field = new FrameLayout(host.getContext());
@@ -1294,6 +1295,25 @@ public final class AndroidNativeBridge implements NativeBridge {
     private void applyLayoutPadding(View view, megalodonte.props.LayoutProps<?> props) {
         int[] sides = props.getPaddingSides(); // top, right, down, left
         view.setPadding(dp(sides[3]), dp(sides[0]), dp(sides[1]), dp(sides[2]));
+    }
+
+    /** Keeps a Scroll's vertical position (dp) in its State and restores it after layout. */
+    private void bindScrollPosition(ScrollView field, megalodonte.base.state.State<Integer> position) {
+        if (position == null) return;
+        float density = host.getResources().getDisplayMetrics().density;
+        field.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                                 int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                field.removeOnLayoutChangeListener(this);
+                Integer saved = position.get();
+                if (saved != null && saved > 0) field.scrollTo(0, dp(saved));
+            }
+        });
+        field.setOnScrollChangeListener((view, x, y, oldX, oldY) -> {
+            int value = Math.round(y / density);
+            Integer current = position.get();
+            if (current == null || current != value) position.set(value);
+        });
     }
 
     /**

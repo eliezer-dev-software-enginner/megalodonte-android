@@ -97,6 +97,30 @@ public final class Context implements AutoCloseable {
         this.screen = screen;
         runtime = new BridgeRuntime(bridge, screen.render());
     }
+    /**
+     * Router hook: replaces the visible screen. The current screen is destroyed
+     * ({@code onDestroy}) or kept alive ({@code onHide}); the next one is
+     * rendered and receives {@code onMount} the first time it is shown, or
+     * {@code onShow} when it was kept alive.
+     * @param next screen to show
+     * @param keepCurrent keep the current screen alive instead of destroying it
+     * @param firstShow whether {@code next} was never shown before
+     */
+    public void showView(ScreenComponent next, boolean keepCurrent, boolean firstShow) {
+        if (closed) throw new IllegalStateException("Application is closed");
+        Objects.requireNonNull(next);
+        if (firstShow && this.screen == null) next.restoreState(restoredState);
+        if (runtime != null) runtime.close();
+        runtime = null;
+        ScreenComponent previous = this.screen;
+        if (previous != null && previous != next) {
+            if (keepCurrent) previous.onHide(); else previous.onDestroy();
+        }
+        this.screen = next;
+        runtime = new BridgeRuntime(bridge, next.render());
+        if (firstShow) next.onMount(); else next.onShow();
+    }
+
     /** Re-renders whatever screen is mounted (for example after a theme change); no-op before the first screen. */
     public void refreshView() {
         if (screen != null) updateView(screen);
