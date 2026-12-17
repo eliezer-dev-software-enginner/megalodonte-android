@@ -89,6 +89,15 @@ tasks.register<JavaExec>("componentTest") {
 }
 tasks.check { dependsOn("componentTest") }
 
+// The shared fixture harness launches each client by reflection, so it is compiled
+// once in its own source set. Adding the same folder to every client source set
+// makes the IDE report duplicate content roots.
+val clientFixtures = sourceSets.create("clientFixtures") {
+    java.srcDir("src/clientFixtures/java")
+    compileClasspath += sourceSets.main.get().output + configurations.testCompileClasspath.get()
+    runtimeClasspath += sourceSets.main.get().output + configurations.testRuntimeClasspath.get()
+}
+
 listOf(2 to "megalodonte-app2-counter", 3 to "megalodonte-app3-string-lenght", 4 to "megalodonte-app4-hide-seek").forEach { (number, app) ->
     val fixtureSources = tasks.register<Sync>("prepareClient$number") {
         from("../../megalodonte-ecossystem/$app/src/main/java") { include("**/*.java") }
@@ -96,9 +105,8 @@ listOf(2 to "megalodonte-app2-counter", 3 to "megalodonte-app3-string-lenght", 4
     }
     val fixture = sourceSets.create("client$number") {
         java.srcDir(fixtureSources)
-        java.srcDir("src/clientFixtures/java")
         compileClasspath += sourceSets.main.get().output + configurations.testCompileClasspath.get()
-        runtimeClasspath += sourceSets.main.get().output + configurations.testRuntimeClasspath.get()
+        runtimeClasspath += sourceSets.main.get().output + clientFixtures.output + configurations.testRuntimeClasspath.get()
     }
     val verify = tasks.register<JavaExec>("client${number}Test") {
         dependsOn(tasks.named(fixture.classesTaskName))

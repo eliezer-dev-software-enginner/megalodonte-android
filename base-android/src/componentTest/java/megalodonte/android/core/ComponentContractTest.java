@@ -7,6 +7,7 @@ import megalodonte.components.Text;
 import megalodonte.components.Switch;
 import megalodonte.components.ResourceIcon;
 import megalodonte.components.DatePicker;
+import megalodonte.components.Image;
 import java.time.LocalDate;
 import megalodonte.components.inputs.Input;
 import megalodonte.props.InputProps;
@@ -42,6 +43,22 @@ public final class ComponentContractTest {
                 "Button must retain its native icon and optional accessible label");
         require("android:drawable/ic_menu_save".equals(saveIcon.resource()) && saveIcon.size() == 20,
                 "ResourceIcon must retain its Android resource and size");
+        Image logo = new Image("logo.png");
+        require("logo.png".equals(logo.source.get()) && logo.width == 100 && logo.height == 100
+                        && logo.description.isEmpty(),
+                "A fixed image path must use default sizing and be decorative by default");
+        Image accessibleLogo = new Image("logo.png", "Logo", new ImageProps().size(48));
+        require("Logo".equals(accessibleLogo.description) && accessibleLogo.width == 48
+                        && accessibleLogo.height == 48,
+                "A fixed image path must accept a description and custom sizing");
+        Image sizedLogo = new Image("logo.png", "Logo", 64, 32);
+        require(sizedLogo.width == 64 && sizedLogo.height == 32,
+                "A fixed image path must accept explicit width and height");
+        State<String> changingSource = State.of("first.png");
+        Image changingLogo = new Image(changingSource, "Changing logo", 32, 32);
+        changingSource.set("second.png");
+        require(changingLogo.source == changingSource && "second.png".equals(changingLogo.source.get()),
+                "Reactive image sources must keep the caller-owned state");
         State<LocalDate> deliveryDate = State.of(LocalDate.of(2026, 12, 1));
         DatePicker delivery = DatePicker.localDate(deliveryDate);
         require(delivery.props.getValueState() == deliveryDate
@@ -173,6 +190,49 @@ public final class ComponentContractTest {
                         && card.props() == cardProps && card.children().size() == 1
                         && cardProps.hasFillWidth() && cardProps.hasFixedHeight(),
                 "Native Card must retain its shared props and one child");
+        require(new megalodonte.props.CardProps().getElevation() == 4
+                        && new megalodonte.props.CardProps().elevation(0).getElevation() == 0,
+                "Card elevation defaults to 4 and accepts a flat card");
+        megalodonte.props.CardProps gradientCard = new megalodonte.props.CardProps()
+                .bgGradient("#07529B", "#00345F").borderRadius(0, 0, 24, 24);
+        require(gradientCard instanceof megalodonte.contracts.GradientBackgroundContract<?>
+                        && gradientCard.getBgGradient().colors().size() == 2
+                        && gradientCard.getBgGradient().angle() == 0
+                        && gradientCard.hasCornerRadii() && gradientCard.getCornerRadii()[2] == 24
+                        && gradientCard.getCornerRadii()[0] == 0,
+                "Card must retain a gradient background and per-corner radii");
+        megalodonte.props.ButtonProps gradientButton = new megalodonte.props.ButtonProps().bgGradient(270, "#07529B", "#00345F");
+        require(gradientButton.resolveBackgroundGradient().angle() == 270
+                        && gradientButton.outlined().resolveBackgroundGradient() == null,
+                "Button gradient must only paint the FILLED style");
+        require(new megalodonte.props.ContainerProps().bgGradient("#FFFFFF", "#EEEEEE").hasBgGradient(),
+                "Container must retain its gradient background");
+        megalodonte.props.ShapeProps shapeProps = new megalodonte.props.ShapeProps().bgColor("#EEF2F7").borderRadius(14);
+        megalodonte.components.Square square = new megalodonte.components.Square(56, shapeProps);
+        megalodonte.components.Circle circle = new megalodonte.components.Circle(40);
+        megalodonte.components.layout_components.Stack iconStack =
+                new megalodonte.components.layout_components.Stack().children(square, new Text("icon"));
+        require(shapeProps instanceof megalodonte.contracts.ShapePropsContract<?>
+                        && square.size() == 56 && square.props().getBorderRadius() == 14
+                        && circle.diameter() == 40 && circle.props().getBgColor() == null
+                        && !iconStack.isAlignTopLeft() && iconStack.alignTopLeft().isAlignTopLeft(),
+                "Shapes must keep size and props; Stack centers children unless aligned top-left");
+        int[] sides = new megalodonte.props.ColumnProps().paddingAll(20).paddingTop(0).paddingLeft(8).paddingRight(8).getPaddingSides();
+        require(sides[0] == 0 && sides[1] == 8 && sides[2] == 20 && sides[3] == 8,
+                "Layout padding per side must fall back to paddingAll");
+        megalodonte.base.state.State<Integer> scrollPosition = megalodonte.base.state.State.of(120);
+        megalodonte.components.Scroll scroll = new megalodonte.components.Scroll(new Text("long")).scrollY(scrollPosition);
+        require(scroll.scrollYState() == scrollPosition && new megalodonte.components.Scroll(new Text("x")).scrollYState() == null,
+                "Scroll must keep its optional position state");
+        int[] taps = {0};
+        megalodonte.components.Clickable clickable =
+                new megalodonte.components.Clickable(new Text("Tap")).onClick(() -> taps[0]++);
+        clickable.performClick();
+        clickable.setEnabled(false);
+        clickable.performClick();
+        require(clickable instanceof megalodonte.contracts.ClickableContract<?, ?>
+                        && taps[0] == 1 && clickable.children().size() == 1 && !clickable.isEnabled(),
+                "Clickable must keep one child, its callback and its enabled state");
         megalodonte.props.CanvaProps canvaProps = new megalodonte.props.CanvaProps()
                 .width(200).height(120).borderColor("#445566").borderWidth(2);
         megalodonte.components.layout_components.Canva canva =

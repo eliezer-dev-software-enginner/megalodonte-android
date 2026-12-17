@@ -8,7 +8,13 @@ import java.util.Objects;
 import java.util.function.Supplier;
 import megalodonte.base.components.ScreenComponent;
 
-/** Named screen routes backed by the Android Megalodonte context. */
+/**
+ * Named screen routes backed by the Android Megalodonte context.
+ * @deprecated use {@code megalodonte.router.v5.Router} with a
+ * {@code RouteTable} and {@code context.useRouter(router).start()}, the same
+ * API as desktop, with route params and the system Back button wired in.
+ */
+@Deprecated
 public final class AndroidRouter {
     private final Context context;
     private final Map<String, Supplier<? extends ScreenComponent>> routes = new HashMap<>();

@@ -13,6 +13,7 @@ public class TextProps implements megalodonte.contracts.TextPropsContract<TextPr
     private ReadableState<String> textColorState;
     private String fontFamily;
     private TextTone tone = TextTone.PRIMARY;
+    private boolean centered;
     public TextProps fontSize(int value) {
         if (value <= 0) throw new IllegalArgumentException("Font size must be positive");
         fontSize = value;
@@ -48,4 +49,7 @@ public class TextProps implements megalodonte.contracts.TextPropsContract<TextPr
     public TextProps bold() { return fontWeight("bold"); }
     public TextProps tone(TextTone value) { tone = Objects.requireNonNull(value); return this; }
     public TextTone getTone() { return tone; }
+    /** Centers every line of the text, including wrapped lines of a long paragraph. */
+    public TextProps center() { centered = true; return this; }
+    public boolean isCentered() { return centered; }
 }

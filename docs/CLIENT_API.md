@@ -124,6 +124,16 @@ new Switch("Ativar notificações", notifications,
 
 ## Ícones de recursos Android
 
+Para imagens em `app/src/main/assets`, `new Image("logo.png")` aceita um caminho
+fixo e usa o tamanho padrão de `ImageProps` (100 × 100 dp). Essa forma é
+decorativa e não define descrição para leitores de tela. Use
+`new Image("logo.png", "Logo da aplicação", 96, 96)` para uma imagem com descrição
+e tamanho explícitos, ou `new Image(sourceState, "Foto do perfil", 96, 96)`
+quando o caminho precisar mudar em tempo de execução. As sobrecargas com
+`ImageProps` permitem ajustar tamanho e preservação de proporção.
+Estas sobrecargas estão no código atual da biblioteca; o artefato JitPack
+`0.0.1` ainda não as inclui.
+
 `ResourceIcon` representa um drawable Android sem expor `ImageView` à aplicação.
 Use `android:drawable/nome` para um recurso da plataforma ou `drawable/nome`
 para um vector drawable do próprio aplicativo. O mesmo componente pode ser
@@ -271,7 +281,7 @@ ordem em inglês.
 | `Container` | Construtor vazio/com props e children |
 | `ContainerProps` | padding, spacing, limites de tamanho, fundo de tema/superfície e imagem do classpath |
 | `Text` | String ou ReadableState, com/sem props |
-| `TextProps` | tamanho, peso, cor e família da fonte; estados reativos e tom do tema |
+| `TextProps` | tamanho, peso, cor e família da fonte; `center()` para parágrafos centralizados; estados reativos e tom do tema |
 | `Button` | Label, ButtonProps opcional, onClick |
 | `ButtonProps` | variante, fundo, borda, padding, tamanho e texto reativo |
 | `State` / `ReadableState` | Fontes originais, incluindo map |
@@ -283,7 +293,9 @@ ordem em inglês.
 | `Column` / `Row` | children/c_child, items estático e items reativo (`ReadableState<List<T>>`) |
 | `Input` / `InputProps` | simples, filled e outlined; label/placeholder; ações IME; cor, borda, padding, tamanho e texto reativo |
 | `Switch` | Mesmo FQN/construtor desktop; `State<Boolean>`, descrição acessível e binding bidirecional Material |
-| `Select` / `SelectProps` | Seleção por `State<String>`; `searchable()`, limites de tamanho e aparência nativa |
+| `Select` / `SelectProps` | Seleção por `State<String>`; `searchable()`, `fillWidth()`, limites de tamanho e aparência nativa |
+| `Stack` / `CircleIndicator` | Camadas nativas com âncoras de canto; círculo decorativo em dp para indicar estado |
+| `Rectangle` / `Swipeable` | Retângulo decorativo em dp com `ShapeProps` (indicadores, divisórias); arraste horizontal com `onSwipeLeft`/`onSwipeRight`, sem bloquear toques nem rolagem vertical |
 | `DatePicker` / `DatePickerProps` | Estado ISO com formatação, locale, edição e `State<LocalDate>` opcional; toque longo abre o calendário quando editável |
 | `Card` / `CardProps` | Um filho, fundo e borda do tema, padding, tamanho e elevação nativa |
 | `Canva` / `CanvaProps` | Filhos em coordenadas absolutas, dimensões, clique, fundo e borda nativa |

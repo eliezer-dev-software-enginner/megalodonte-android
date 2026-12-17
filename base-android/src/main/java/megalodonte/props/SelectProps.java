@@ -5,7 +5,7 @@ import megalodonte.base.state.State;
 
 /** Appearance and search behavior for the native Android selection control. */
 public final class SelectProps extends TextProps implements megalodonte.contracts.SelectPropsContract<SelectProps> {
-    private boolean searchable, disabled;
+    private boolean searchable, disabled, fillWidth;
     private String bgColor, borderColor;
     private int borderWidth, borderRadius, height = -1;
     private double minWidth = -1, maxWidth = -1;
@@ -13,6 +13,10 @@ public final class SelectProps extends TextProps implements megalodonte.contract
 
     public SelectProps searchable() { searchable = true; return this; }
     public SelectProps disable() { disabled = true; return this; }
+    /** Makes the native selection view fill the width offered by its parent.
+     * @return this props object
+     */
+    public SelectProps fillWidth() { fillWidth = true; return this; }
     public SelectProps bgColor(String value) { bgColor = value; return this; }
     public SelectProps borderColor(String value) { borderColor = value; return this; }
     public SelectProps borderWidth(int value) { borderWidth = nonnegative(value); return this; }
@@ -52,6 +56,7 @@ public final class SelectProps extends TextProps implements megalodonte.contract
 
     public boolean isSearchable() { return searchable; }
     public boolean isDisabled() { return disabled; }
+    public boolean isFillWidth() { return fillWidth; }
     public String getBgColor() { return bgColor; }
     public String getBorderColor() { return borderColor; }
     public int getBorderWidth() { return borderWidth; }

@@ -194,6 +194,77 @@ public final class BridgeTest {
                     require(router.back() && "List".equals(((Text) routeBridge.root).value()), "Back must restore the previous route");
                     require(!router.back(), "Back at the entry route must return false");
                 }))) { }
+        FakeBridge v5Bridge = new FakeBridge();
+        java.util.List<Boolean> backStates = new java.util.ArrayList<>();
+        try (Context ignored = MegalodonteApp.launch(v5Bridge, Map.of(), () ->
+                MegalodonteApp.run(context -> {
+                    context.onBackAvailabilityChanged(backStates::add);
+                    var table = new megalodonte.base.route.RouteTable(java.util.Set.of(
+                            new megalodonte.base.route.Route("HOME", ctx -> () -> new Text("Home")),
+                            new megalodonte.base.route.Route("DETAILS/${id}",
+                                    ctx -> () -> new Text("Details " + ctx.getParams().get("id"))),
+                            new megalodonte.base.route.Route("SYNC", ctx -> () -> new Text("Sync"),
+                                    new megalodonte.base.route.RouteProps("Sincronizar"))
+                    ), "HOME");
+                    var router = new megalodonte.router.v5.Router(table);
+                    context.useRouter(router).start();
+                    require("Home".equals(((Text) v5Bridge.root).value()), "v5 router must mount the entrypoint");
+                    router.navigate("DETAILS/42");
+                    require("Details 42".equals(((Text) v5Bridge.root).value()), "Route params must reach the screen");
+                    require(context.handleBack() && "Home".equals(((Text) v5Bridge.root).value()),
+                            "System Back must return to the previous route");
+                    router.navigate("DETAILS/7");
+                    router.navigateAndCloseOthers("SYNC");
+                    require("Sync".equals(((Text) v5Bridge.root).value()) && !router.canGoBack() && !context.handleBack(),
+                            "navigateAndCloseOthers must clear the back stack");
+                    boolean missing = false;
+                    try { router.navigate("NOPE"); } catch (megalodonte.base.route.RouteNotFoundException expected) { missing = true; }
+                    require(missing && "SYNC".equals(router.currentPath()), "Unknown routes must fail without navigating");
+                }))) { }
+        require(backStates.equals(java.util.List.of(false, false, true, false, true, false)),
+                "Host must learn when Back gains or loses a destination: " + backStates);
+        final class LiveScreen implements ScreenComponent {
+            final String name; int renders, mounts, hides, shows, destroys;
+            final State<Integer> position = State.of(0);
+            LiveScreen(String name) { this.name = name; }
+            @Override public Component render() { renders++; return new Text(name); }
+            @Override public void onMount() { mounts++; }
+            @Override public void onHide() { hides++; }
+            @Override public void onShow() { shows++; }
+            @Override public void onDestroy() { destroys++; }
+        }
+        java.util.List<LiveScreen> created = new java.util.ArrayList<>();
+        FakeBridge liveBridge = new FakeBridge();
+        try (Context ignored = MegalodonteApp.launch(liveBridge, Map.of(), () ->
+                MegalodonteApp.run(context -> {
+                    java.util.function.Function<String, megalodonte.base.route.ScreenFactory> factory = name -> ctx -> {
+                        LiveScreen live = new LiveScreen(name); created.add(live); return live; };
+                    var router = new megalodonte.router.v5.Router(new megalodonte.base.route.RouteTable(java.util.Set.of(
+                            new megalodonte.base.route.Route("HOME", factory.apply("Home")),
+                            new megalodonte.base.route.Route("SYNC", factory.apply("Sync")),
+                            new megalodonte.base.route.Route("SETTINGS", factory.apply("Settings"))), "HOME"));
+                    context.useRouter(router).start();
+                    LiveScreen home = created.get(0);
+                    home.position.set(480);
+                    router.navigate("SYNC");
+                    require(home.hides == 1 && home.destroys == 0, "navigate must keep the previous screen alive");
+                    require(router.back() && created.size() == 2 && "Home".equals(((Text) liveBridge.root).value()),
+                            "Back must show the same instance, not a new one");
+                    require(home.mounts == 1 && home.shows == 1 && home.renders == 2 && home.position.get() == 480,
+                            "A kept screen re-renders with its state and gets onShow, not onMount");
+                    require(created.get(1).destroys == 1, "The screen left by Back must be destroyed");
+                    router.navigate("SYNC");
+                    router.navigate("SETTINGS");
+                    require(router.backTo("HOME") && "HOME".equals(router.currentPath()) && !router.canGoBack(),
+                            "backTo must return to the kept route");
+                    require(created.get(2).destroys == 1 && created.get(3).destroys == 1 && home.shows == 2,
+                            "backTo must destroy the screens above the target");
+                    require(!router.backTo("SYNC"), "backTo must fail for a route not on the stack");
+                    router.navigate("SYNC");
+                    router.navigateAndCloseOthers("SETTINGS");
+                    require(home.destroys == 1, "navigateAndCloseOthers must destroy the kept screens");
+                }))) { }
+        require(created.get(created.size() - 1).destroys == 1, "Closing the app must destroy the visible screen");
         System.out.println("Bridge, lifecycle and unchanged desktop welcome client tests passed");
     }
 }

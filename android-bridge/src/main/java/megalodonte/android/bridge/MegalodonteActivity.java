@@ -39,6 +39,30 @@ public abstract class MegalodonteActivity extends Activity {
             if (value != null) restored.put(key, value);
         }
         application = MegalodonteApp.launch(new AndroidNativeBridge(host), restored, this::main);
+        application.onBackAvailabilityChanged(this::setRouterBackEnabled);
+    }
+
+    // Back do sistema: com targetSdk <= 35 (sem opt-in de predictive back) o
+    // Android chama onBackPressed; com opt-in ou targetSdk 36+ usa o callback,
+    // registrado só enquanto o router tem para onde voltar, para que na
+    // primeira tela o sistema aplique o comportamento padrão (sair).
+    private android.window.OnBackInvokedCallback routerBack;
+
+    private void setRouterBackEnabled(boolean enabled) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        if (enabled && routerBack == null) {
+            routerBack = () -> application.handleBack();
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, routerBack);
+        } else if (!enabled && routerBack != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(routerBack);
+            routerBack = null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() {
+        if (application == null || !application.handleBack()) super.onBackPressed();
     }
     @Override protected final void onSaveInstanceState(Bundle outState) {
         Bundle screenState = new Bundle();
