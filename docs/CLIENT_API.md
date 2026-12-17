@@ -281,7 +281,7 @@ ordem em inglês.
 | `Container` | Construtor vazio/com props e children |
 | `ContainerProps` | padding, spacing, limites de tamanho, fundo de tema/superfície e imagem do classpath |
 | `Text` | String ou ReadableState, com/sem props |
-| `TextProps` | tamanho, peso, cor e família da fonte; estados reativos e tom do tema |
+| `TextProps` | tamanho, peso, cor e família da fonte; `center()` para parágrafos centralizados; estados reativos e tom do tema |
 | `Button` | Label, ButtonProps opcional, onClick |
 | `ButtonProps` | variante, fundo, borda, padding, tamanho e texto reativo |
 | `State` / `ReadableState` | Fontes originais, incluindo map |
@@ -295,6 +295,7 @@ ordem em inglês.
 | `Switch` | Mesmo FQN/construtor desktop; `State<Boolean>`, descrição acessível e binding bidirecional Material |
 | `Select` / `SelectProps` | Seleção por `State<String>`; `searchable()`, `fillWidth()`, limites de tamanho e aparência nativa |
 | `Stack` / `CircleIndicator` | Camadas nativas com âncoras de canto; círculo decorativo em dp para indicar estado |
+| `Rectangle` / `Swipeable` | Retângulo decorativo em dp com `ShapeProps` (indicadores, divisórias); arraste horizontal com `onSwipeLeft`/`onSwipeRight`, sem bloquear toques nem rolagem vertical |
 | `DatePicker` / `DatePickerProps` | Estado ISO com formatação, locale, edição e `State<LocalDate>` opcional; toque longo abre o calendário quando editável |
 | `Card` / `CardProps` | Um filho, fundo e borda do tema, padding, tamanho e elevação nativa |
 | `Canva` / `CanvaProps` | Filhos em coordenadas absolutas, dimensões, clique, fundo e borda nativa |

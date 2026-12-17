@@ -5,6 +5,8 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Looper;
 import android.graphics.Color;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ContextThemeWrapper;
@@ -49,6 +51,7 @@ import java.io.InputStream;
 import java.util.Set;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import megalodonte.android.core.NativeBridge;
 import megalodonte.base.components.Component;
@@ -73,7 +76,9 @@ import megalodonte.components.DatePicker;
 import megalodonte.components.Card;
 import megalodonte.components.Clickable;
 import megalodonte.components.Circle;
+import megalodonte.components.Rectangle;
 import megalodonte.components.Square;
+import megalodonte.components.Swipeable;
 import megalodonte.props.ShapeProps;
 import megalodonte.components.GridFlow;
 import megalodonte.components.SimpleTable;
@@ -339,6 +344,10 @@ public final class AndroidNativeBridge implements NativeBridge {
         String family = props.getFontFamily() == null ? theme.typography().fontFamily() : props.getFontFamily();
         Typeface typeface = family == null || family.isBlank() ? Typeface.DEFAULT : Typeface.create(family, Typeface.NORMAL);
         view.setTypeface(typeface, "bold".equalsIgnoreCase(weight) ? Typeface.BOLD : Typeface.NORMAL);
+        if (props.isCentered()) {
+            view.setGravity(Gravity.CENTER_HORIZONTAL);
+            view.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        }
     }
     @Override public void mount(Component root, Consumer<Event> events) {
         checkThread();
@@ -441,6 +450,14 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = surface;
         } else if (component instanceof Clickable clickable) {
             view = createClickable(clickable);
+        } else if (component instanceof Swipeable swipeable) {
+            view = createSwipeable(swipeable);
+        } else if (component instanceof Rectangle rectangle) {
+            View shape = new View(host.getContext());
+            styleShape(shape, rectangle.props(), false, ThemeManager.theme());
+            shape.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            shape.setLayoutParams(new ViewGroup.LayoutParams(dp(rectangle.width()), dp(rectangle.height())));
+            view = shape;
         } else if (component instanceof Square square) {
             View shape = new View(host.getContext());
             styleShape(shape, square.props(), false, ThemeManager.theme());
@@ -747,6 +764,67 @@ public final class AndroidNativeBridge implements NativeBridge {
         surface.setOnClickListener(ignored -> clickable.performClick());
         return surface;
     }
+    private View createSwipeable(Swipeable swipeable) {
+        View child = create(swipeable.content());
+        ViewGroup.LayoutParams requested = child.getLayoutParams();
+        int width = requested == null ? -2 : requested.width;
+        int height = requested == null ? -2 : requested.height;
+        if (swipeable.content() instanceof LinearComponent layout) {
+            width = dimension(layout.props().getWidth());
+            height = dimension(layout.props().getHeight());
+        }
+        int touchSlop = ViewConfiguration.get(host.getContext()).getScaledTouchSlop();
+        int threshold = dp(swipeable.thresholdDp());
+        FrameLayout surface = new FrameLayout(host.getContext()) {
+            private float downX, downY;
+            private boolean dragging;
+
+            // Intercepta só arrastes horizontais: toques e rolagem vertical
+            // continuam chegando ao conteúdo e ao Scroll pai.
+            @Override public boolean onInterceptTouchEvent(MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN -> { downX = event.getX(); downY = event.getY(); dragging = false; }
+                    case MotionEvent.ACTION_MOVE -> {
+                        float dx = event.getX() - downX, dy = event.getY() - downY;
+                        if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)) {
+                            dragging = true;
+                            getParent().requestDisallowInterceptTouchEvent(true);
+                        }
+                    }
+                    default -> { }
+                }
+                return dragging;
+            }
+
+            @Override public boolean onTouchEvent(MotionEvent event) {
+                float dx = event.getX() - downX;
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN -> { downX = event.getX(); downY = event.getY(); dragging = false; return true; }
+                    case MotionEvent.ACTION_MOVE -> {
+                        if (!dragging && Math.abs(dx) > touchSlop) {
+                            dragging = true;
+                            getParent().requestDisallowInterceptTouchEvent(true);
+                        }
+                        if (dragging) child.setTranslationX(dx);
+                        return true;
+                    }
+                    case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        child.animate().translationX(0).setDuration(180).start();
+                        boolean swiped = dragging && event.getActionMasked() == MotionEvent.ACTION_UP
+                            && Math.abs(dx) >= threshold;
+                        dragging = false;
+                        if (swiped) swipeable.performSwipe(dx < 0);
+                        return true;
+                    }
+                    default -> { return super.onTouchEvent(event); }
+                }
+            }
+        };
+        surface.addView(child, new FrameLayout.LayoutParams(width, height));
+        surface.setLayoutParams(new ViewGroup.LayoutParams(width == -1 ? -1 : -2, height == -1 ? -1 : -2));
+        surface.setClipChildren(true);
+        return surface;
+    }
     private void mountListBlock(LinearLayout layout, LinearComponent container, ForEach<?> forEach) {
         View anchor = new View(host.getContext());
         anchor.setVisibility(View.GONE);
@@ -890,6 +968,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 return;
             }
             if (component instanceof Square square) styleShape(view, square.props(), false, theme);
+            if (component instanceof Rectangle rectangle) styleShape(view, rectangle.props(), false, theme);
             if (component instanceof Circle circle) styleShape(view, circle.props(), true, theme);
             if (component instanceof Card card) {
                 styleCard(view, card.props(), theme);
@@ -1685,6 +1764,7 @@ public final class AndroidNativeBridge implements NativeBridge {
 
         int[] pad = p.resolvePaddingUnits(); // top, right, bottom, left
         b.setPadding(dp(pad[3]), dp(pad[0]), dp(pad[1]), dp(pad[2])); // Android: left, top, right, bottom
+        buttonSidePadding.put(b, Math.min(dp(pad[3]), dp(pad[1])));
 
         b.setEnabled(p.getVariant() != ButtonVariant.DISABLED);
     }
@@ -1701,6 +1781,28 @@ public final class AndroidNativeBridge implements NativeBridge {
         if (button.props().isIconOnRight()) view.setCompoundDrawablesRelative(null, null, drawable, null);
         else view.setCompoundDrawablesRelative(drawable, null, null, null);
         view.setCompoundDrawablePadding(dp(8));
+        if (iconCenteredButtons.add(view)) view.addOnLayoutChangeListener(this::centerButtonIcon);
+        centerButtonIcon(view, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+
+    private final Map<View, Integer> buttonSidePadding = new WeakHashMap<>();
+    private final Set<View> iconCenteredButtons = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /**
+     * O Button nativo põe o drawable na borda; num botão largo (fillWidth) o
+     * ícone ficaria longe do texto. Ajusta o padding lateral para manter texto
+     * e ícone juntos e centralizados, como no JavaFX.
+     */
+    private void centerButtonIcon(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+        if (!(v instanceof android.widget.Button button) || button.getWidth() == 0) return;
+        Drawable[] drawables = button.getCompoundDrawablesRelative();
+        Drawable icon = drawables[0] != null ? drawables[0] : drawables[2];
+        if (icon == null) return;
+        int text = Math.round(button.getPaint().measureText(String.valueOf(button.getText())));
+        int content = text + icon.getBounds().width() + button.getCompoundDrawablePadding();
+        int side = Math.max(buttonSidePadding.getOrDefault(button, 0), (button.getWidth() - content) / 2);
+        if (button.getPaddingStart() == side && button.getPaddingEnd() == side) return;
+        button.post(() -> button.setPaddingRelative(side, button.getPaddingTop(), side, button.getPaddingBottom()));
     }
 
     /**
