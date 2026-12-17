@@ -62,6 +62,169 @@ MegalodonteApp.run(context -> context.useView(new WelcomeScreen()));
 See the demo sources in [`app/src/main/java/my_app/`](app/src/main/java/my_app/)
 and the [client API guide](docs/CLIENT_API.md).
 
+## Themes
+
+A theme is a `ThemeInterface`. Extend `DefaultTheme` to inherit every token and
+override only what changes; add your own tokens through an interface that
+extends `ThemeInterface`. This is how the DGB Confere app defines a light and a
+dark theme:
+
+```java
+import megalodonte.base.theme.ThemeColors;
+import megalodonte.base.theme.ThemeInterface;
+import megalodonte.theme.DefaultTheme;
+
+public final class Themes {
+
+    /** App-specific tokens on top of the standard ones. */
+    public interface CustomTheme extends ThemeInterface {
+        String inputBgColor();
+        String statusOnline();
+    }
+
+    private static class LightTheme extends DefaultTheme implements CustomTheme {
+        @Override public ThemeColors colors() {
+            return new ThemeColors(
+                "#f8fafc", // background
+                "#ffffff", // surface
+                "#2563eb", // primary
+                "#64748b", // secondary
+                "#1e293b", // textPrimary
+                "#64748b", // textSecondary
+                "#cbd5e1", // border
+                "#64748b", // placeholder
+                "#dbeafe", // selection
+                "#1d4ed8", // focusRing
+                "#f1f5f9", // hover
+                "#10b981", // success
+                "#f59e0b", // warning
+                "#ef4444"  // danger
+            );
+        }
+        @Override public String inputBgColor() { return "#D7D7D79C"; }
+        @Override public String statusOnline() { return "#4EB955"; }
+    }
+
+    private static class DarkTheme extends LightTheme {
+        @Override public ThemeColors colors() {
+            var light = super.colors();
+            return new ThemeColors("#121212", light.surface(), light.primary(), light.secondary(),
+                light.textPrimary(), light.textSecondary(), light.border(), light.placeholder(),
+                light.selection(), light.focusRing(), light.hover(), light.success(),
+                light.warning(), light.danger());
+        }
+    }
+
+    public static final ThemeInterface LIGHT = new LightTheme();
+    public static final ThemeInterface DARK = new DarkTheme();
+}
+```
+
+Set the theme before the first screen and re-render when it changes:
+
+```java
+public final class MainActivity extends MegalodonteActivity {
+    @Override
+    protected void main() {
+        ThemeManager.setTheme(Themes.LIGHT);
+        MegalodonteApp.run(context -> {
+            context.useRouter(new Router(new RouteTable(routes, "HOME"))).start();
+
+            Consumer<ThemeInterface> listener = theme -> context.refreshView();
+            ThemeManager.state().subscribe(listener);
+            context.onClose(() -> ThemeManager.state().unsubscribe(listener));
+        });
+    }
+}
+```
+
+Screens read the current theme inside `render()`; cast it to reach the custom
+tokens:
+
+```java
+@Override
+public Component render() {
+    CustomTheme theme = (CustomTheme) ThemeManager.theme();
+    return new Container(new ContainerProps().paddingAll(24)).children(
+        new Text("Online", new TextProps().textColor(theme.statusOnline())),
+        new Button("Dark mode", new ButtonProps().primary()).onClick(() ->
+            ThemeManager.setTheme(ThemeManager.theme() == Themes.LIGHT ? Themes.DARK : Themes.LIGHT))
+    );
+}
+```
+
+How a theme change reaches the screen:
+
+- **Automatically:** components that style themselves from the theme (screen
+  background, inputs, selects, switches, cards, text without an explicit
+  color, buttons by variant) are restyled in place by the bridge as soon as
+  `ThemeManager.setTheme(...)` runs. Fields and `State` are untouched.
+- **Through `refreshView()`:** values read in `render()`, such as
+  `theme.colors().primary()` passed as a string or a custom token like
+  `theme.statusOnline()`, are fixed in the tree. The listener above calls
+  `context.refreshView()`, which runs `render()` again on the same screen
+  instance, so those values follow the new theme while the screen's states
+  keep their values.
+
+## Components and API
+
+Imports and fluent APIs follow the desktop Megalodonte. The full table, with
+props and behavior, is in the [client API guide](docs/CLIENT_API.md#escopo-suportado).
+
+| Area | Components |
+| --- | --- |
+| Layout | `Container`, `Column`, `Row` (static and reactive `items`), `Stack`, `Scroll`, `FlowRow`, `GridFlow`, `Canva`, `Card`, `SpacerVertical`, `SpacerHorizontal` |
+| Text and media | `Text` (`TextProps.center()` for centered paragraphs), `Image` (asset, drawable or file; fixed or `State<String>` source), `ResourceIcon` |
+| Actions | `Button` (`.icon(...)`, `ButtonProps.iconOnRight()`), `Clickable`, `Swipeable`, `MenuBar` / `Menu` / `MenuItem` |
+| Inputs | `Input`, `PasswordInput`, `TextAreaInput`, `Select`, `Checkbox`, `Switch`, `DatePicker` |
+| Data and status | `SimpleTable<T>`, `ProgressBar`, `CircleIndicator` |
+| Shapes | `Square`, `Circle`, `Rectangle` (all styled by `ShapeProps`) |
+| State and lifecycle | `State`, `ReadableState.map`, `ListState`, `Ref<T>`, `ScreenComponent` hooks, `UI.runOnUi` |
+
+### New: swipe, rectangles, centered text and icon buttons
+
+- `Swipeable(content)` lets the user drag any component sideways. The content
+  follows the finger and springs back; a drag longer than `threshold(dp)`
+  (48 dp by default) runs `onSwipeLeft` or `onSwipeRight`. Taps still reach the
+  content and vertical drags still scroll the parent `Scroll`.
+- `Rectangle(width, height, ShapeProps)` is a decorative shape in dp, with the
+  same fill, border and `borderRadius` options as `Square`; useful for page
+  indicators and dividers.
+- `TextProps.center()` centers every line of a `Text`, including the wrapped
+  lines of a long paragraph.
+- A `Button` with an icon keeps text and icon side by side, 8 dp apart, centered
+  in the button even when it fills the width. `ButtonProps.iconOnRight()` puts
+  the icon after the text.
+
+A slider built with them, from the DGB Confere landing screen:
+
+```java
+private final State<Integer> page = State.of(0);
+
+Component slider(List<Slide> slides) {
+    int last = slides.size() - 1;
+    var current = page.map(slides::get);
+    var dots = page.map(active -> IntStream.rangeClosed(0, last).mapToObj(i -> i == active).toList());
+
+    return new Container(new ContainerProps().fillWidth().centerHorizontally()).children(
+        new Swipeable(
+            new Column(new ColumnProps().fillWidth().centerHorizontally()).items(current.map(List::of),
+                slide -> new Image(slide.image(), slide.description(),
+                    new ImageProps().width(260).height(240).preserveRatio(true)))
+        )
+            .onSwipeLeft(() -> page.set(Math.min(page.get() + 1, last)))
+            .onSwipeRight(() -> page.set(Math.max(page.get() - 1, 0))),
+        new Text(current.map(Slide::description), new TextProps().center()),
+        new Row(new RowProps().spacingOf(6).centerHorizontally()).items(dots,
+            active -> new Rectangle(active ? 24 : 16, 6, new ShapeProps()
+                .bgColor(active ? "#2563eb" : "#cbd5e1").borderRadius(3))),
+        new Button("Começar", new ButtonProps().primary().fillWidth().iconOnRight())
+            .icon(new ResourceIcon("ic_arrow_right", "Avançar", 20))
+            .onClick(this::start)
+    );
+}
+```
+
 ## Modules
 
 | Module | Responsibility |
