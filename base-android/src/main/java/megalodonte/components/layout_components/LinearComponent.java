@@ -3,8 +3,10 @@ package megalodonte.components.layout_components;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 import megalodonte.base.components.Component;
 import megalodonte.props.LayoutProps;
+import megalodonte.v2.ForEach;
 
 /**
  * Base of the layouts rendered as a native {@code LinearLayout}: {@link Row}
@@ -31,6 +33,26 @@ public abstract class LinearComponent extends Component {
      * @throws NullPointerException if the array or any element is {@code null}
      */
     protected void append(Component... components) { children.addAll(List.of(components)); }
+    /**
+     * Gives the last reactive list of this layout a placeholder for when it is
+     * empty. Only a list declared with {@code items(ReadableState, Function)}
+     * qualifies; children declared after it do not matter.
+     *
+     * @param factory builds the placeholder; see {@link ForEach#whenEmpty(Supplier)}
+     * @throws IllegalStateException if no reactive list was declared before
+     * @throws NullPointerException  if {@code factory} is {@code null}
+     */
+    protected void whenLastListEmpty(Supplier<? extends Component> factory) {
+        Objects.requireNonNull(factory);
+        for (int i = children.size() - 1; i >= 0; i--) {
+            if (children.get(i) instanceof ForEach<?> forEach) {
+                forEach.whenEmpty(factory);
+                return;
+            }
+        }
+        throw new IllegalStateException(
+                "whenEmpty needs a reactive list: declare items(ReadableState, Function) before it");
+    }
     /**
      * Returns the children in display order, used by the renderer and the runtime.
      *

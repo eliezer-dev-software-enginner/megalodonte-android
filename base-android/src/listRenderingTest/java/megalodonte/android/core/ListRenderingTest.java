@@ -153,6 +153,51 @@ public final class ListRenderingTest {
                 require(((Text) mutableBridge.lists.get(mutableId).get(0)).value().equals("after"),
                         "ListState.refresh() must rebuild items mutated in place");
             }
+
+            ListState<String> docs = ListState.ofEmpty();
+            Column docsColumn = new Column()
+                    .items(docs, doc -> new Text(doc))
+                    .whenEmpty(() -> new Text("vazio"));
+            RecordingBridge docsBridge = new RecordingBridge();
+            try (BridgeRuntime docsRuntime = new BridgeRuntime(docsBridge, docsColumn)) {
+                String docsId = listId(docsColumn);
+                List<Component> initial = docsColumn.children().get(0).children();
+                require(initial.size() == 1 && "vazio".equals(((Text) initial.get(0)).value()),
+                        "An empty list must mount the whenEmpty placeholder");
+
+                docs.add("NF-e 1");
+                List<Component> filled = docsBridge.lists.get(docsId);
+                require(filled.size() == 1 && "NF-e 1".equals(((Text) filled.get(0)).value()),
+                        "The first item must replace the placeholder");
+
+                docs.clear();
+                List<Component> emptied = docsBridge.lists.get(docsId);
+                require(emptied.size() == 1 && "vazio".equals(((Text) emptied.get(0)).value()),
+                        "Emptying the list must bring the placeholder back");
+                require(emptied.get(0) != initial.get(0),
+                        "The placeholder must be a new instance each time the list empties");
+            }
+
+            ListState<String> rowItems = ListState.of(List.of("a"));
+            megalodonte.components.layout_components.Row row = new megalodonte.components.layout_components.Row()
+                    .items(rowItems, value -> new Text(value))
+                    .whenEmpty(() -> new Text("nada"));
+            RecordingBridge rowBridge = new RecordingBridge();
+            try (BridgeRuntime rowRuntime = new BridgeRuntime(rowBridge, row)) {
+                require(row.children().get(0).children().size() == 1
+                        && "a".equals(((Text) row.children().get(0).children().get(0)).value()),
+                        "A non-empty list must not show the placeholder");
+                rowItems.clear();
+                require("nada".equals(((Text) rowBridge.lists.get(row.children().get(0).bridgeId()).get(0)).value()),
+                        "Row.whenEmpty must show its placeholder when the list empties");
+            }
+
+            try {
+                new Column().children(new Text("estático")).whenEmpty(() -> new Text("vazio"));
+                throw new AssertionError("Expected whenEmpty without a reactive list to fail");
+            } catch (IllegalStateException expected) {
+                require(expected.getMessage().contains("items"), "The error must point to items(...)");
+            }
         } finally {
             runtime.close();
         }

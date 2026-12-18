@@ -1,6 +1,7 @@
 package megalodonte.components.layout_components;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import megalodonte.base.components.Component;
 import megalodonte.base.state.ReadableState;
 import megalodonte.props.ColumnProps;
@@ -75,6 +76,25 @@ public final class Column extends LinearComponent {
         append(ForEach.of(data, factory));
         return this;
     }
+
+    /**
+     * Shows a placeholder while the last reactive list of this column is empty,
+     * in the place of its items. The placeholder is removed when the first item
+     * arrives and built again, as a new instance, whenever the list empties.
+     * <pre>{@code
+     * new Column()
+     *     .items(documentos, doc -> card(doc))
+     *     .whenEmpty(() -> cardSemDados());
+     * }</pre>
+     *
+     * @param factory builds the placeholder; must return a new instance each call
+     * @return this column, for chaining
+     * @throws IllegalStateException if no {@code items(ReadableState, Function)}
+     *         was declared before this call
+     * @throws NullPointerException  if {@code factory} is {@code null}, or returns
+     *         {@code null} while the list is empty
+     */
+    public Column whenEmpty(Supplier<? extends Component> factory) { whenLastListEmpty(factory); return this; }
 
     /**
      * Returns the props with their concrete type.

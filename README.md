@@ -173,7 +173,7 @@ props and behavior, is in the [client API guide](docs/CLIENT_API.md#escopo-supor
 
 | Area | Components |
 | --- | --- |
-| Layout | `Container`, `Column`, `Row` (static and reactive `items`), `Stack`, `Scroll`, `FlowRow`, `GridFlow`, `Canva`, `Card`, `SpacerVertical`, `SpacerHorizontal` |
+| Layout | `Container`, `Column`, `Row` (static and reactive `items`, `whenEmpty`), `Stack`, `Scroll`, `FlowRow`, `GridFlow`, `Canva`, `Card`, `SpacerVertical`, `SpacerHorizontal` |
 | Text and media | `Text` (`TextProps.center()` for centered paragraphs), `Image` (asset, drawable or file; fixed or `State<String>` source), `ResourceIcon` |
 | Actions | `Button` (`.icon(...)`, `ButtonProps.iconOnRight()`), `Clickable`, `Swipeable`, `MenuBar` / `Menu` / `MenuItem` |
 | Inputs | `Input`, `PasswordInput`, `TextAreaInput`, `Select`, `Checkbox`, `Switch`, `DatePicker` |
@@ -224,6 +224,30 @@ Component slider(List<Slide> slides) {
     );
 }
 ```
+
+### Reactive lists and empty states
+
+`Column.items(state, factory)` and `Row.items(state, factory)` render a
+`ListState` (or any `ReadableState<List<T>>`) and rebuild its views when the
+list changes. Chain `whenEmpty(factory)` to show a placeholder while that list
+is empty: it takes the place of the items and leaves when the first item
+arrives.
+
+```java
+private final ListState<DocumentoEntrada> documentos = ListState.ofEmpty();
+
+new Column(new ColumnProps().fillWidth().spacingOf(16))
+    .items(documentos, doc -> itemCard(theme, doc))
+    .whenEmpty(() -> Components.cardNoDataFounded(theme));
+```
+
+The factory runs each time the list becomes empty, so it must return a new
+component. `whenEmpty` applies to the last `items(state, ...)` declared before
+it, and throws `IllegalStateException` when there is none.
+
+These lists are not virtualized: every item gets its native view, and every
+change rebuilds the whole list. That suits lists of a few dozen items; there is
+no `LazyColumn` yet.
 
 ## Suggestion: Lombok for screen constructors
 
