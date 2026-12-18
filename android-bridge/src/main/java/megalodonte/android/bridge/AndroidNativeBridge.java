@@ -1460,11 +1460,13 @@ public final class AndroidNativeBridge implements NativeBridge {
             background.setCornerRadius(dp(props.getBorderRadius() > 0
                 ? props.getBorderRadius() : theme.border().radiusMd()));
         }
-        // borderColor sozinho também liga a borda, com a espessura do tema.
-        if (props.getBorderWidth() > 0 || props.getBorderColor() != null) {
+        // borderColor ou borderDashed sozinhos também ligam a borda, com a espessura do tema.
+        if (props.getBorderWidth() > 0 || props.getBorderColor() != null || props.isBorderDashed()) {
             int width = props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width());
-            background.setStroke(dp(width), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+            int stroke = color(props.getBorderColor() == null ? theme.colors().border() : props.getBorderColor());
+            if (props.isBorderDashed())
+                background.setStroke(dp(width), stroke, dp(props.getBorderDash()), dp(props.getBorderGap()));
+            else background.setStroke(dp(width), stroke);
         }
         surface.setBackground(background);
         surface.setElevation(dp(props.getElevation()));

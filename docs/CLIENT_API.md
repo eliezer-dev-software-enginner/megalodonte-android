@@ -306,7 +306,7 @@ ordem em inglês.
 | `Stack` / `CircleIndicator` | Camadas nativas com âncoras de canto; círculo decorativo em dp para indicar estado |
 | `Rectangle` / `Swipeable` | Retângulo decorativo em dp com `ShapeProps` (indicadores, divisórias); arraste horizontal com `onSwipeLeft`/`onSwipeRight`, sem bloquear toques nem rolagem vertical |
 | `DatePicker` / `DatePickerProps` | Estado ISO com formatação, locale, edição e `State<LocalDate>` opcional; toque longo abre o calendário quando editável |
-| `Card` / `CardProps` | Um filho, fundo e borda do tema, padding, tamanho e elevação nativa |
+| `Card` / `CardProps` | Um filho, fundo e borda do tema (contínua ou tracejada com `borderDashed()`), padding, tamanho e elevação nativa |
 | `Canva` / `CanvaProps` | Filhos em coordenadas absolutas, dimensões, clique, fundo e borda nativa |
 | `FlowRow` / `FlowRowProps` | Filhos horizontais com quebra de linha, espaçamentos e alinhamento |
 | `GridFlow` / `GridFlowProps` | Células fixas com quebra conforme a largura, espaçamentos e alinhamento |
