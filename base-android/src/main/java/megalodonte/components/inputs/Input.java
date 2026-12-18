@@ -4,6 +4,7 @@ import java.util.function.Function;
 import megalodonte.base.components.Component;
 import megalodonte.base.state.State;
 import megalodonte.base.state.ReadableState;
+import megalodonte.components.ResourceIcon;
 import megalodonte.props.InputProps;
 
 public class Input extends Component {
@@ -13,6 +14,7 @@ public class Input extends Component {
     private Function<String, OnChangeResult> onInitialize;
     private Runnable onEnter;
     private KeyboardActionHandler onKeyboardAction;
+    private ResourceIcon icon;
     public Input(State<String> state) { this(state, new InputProps()); }
     public Input(State<String> state, InputProps props) { this.state = Objects.requireNonNull(state); this.props = Objects.requireNonNull(props); }
     public Input(String value) { this(State.of(value)); }
@@ -20,6 +22,12 @@ public class Input extends Component {
     public Input onInitialize(Function<String, OnChangeResult> handler) { onInitialize = Objects.requireNonNull(handler); return this; }
     public Input onEnter(Runnable handler) { onEnter = Objects.requireNonNull(handler); return this; }
     public Input onKeyboardAction(KeyboardActionHandler handler) { onKeyboardAction = Objects.requireNonNull(handler); return this; }
+    /**
+     * Shows a native icon at the start of the field, before the text and the
+     * placeholder. Without a tint the icon follows the theme's secondary text color.
+     */
+    public Input icon(ResourceIcon value) { icon = Objects.requireNonNull(value); return this; }
+    public ResourceIcon icon() { return icon; }
     public String value() { return formatted(state.get()); }
     public ReadableState<String> displayState() { return state.map(this::formatted); }
     private String formatted(String value) {

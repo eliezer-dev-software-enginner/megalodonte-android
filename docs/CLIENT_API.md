@@ -73,6 +73,15 @@ new Input(username, new InputProps()
     });
 ```
 
+`icon(ResourceIcon)` mostra um ícone nativo antes do texto e do placeholder, a
+12dp de distância. Sem `tint`, o ícone usa a cor secundária de texto do tema e
+acompanha a troca de tema:
+
+```java
+new Input(busca, new InputProps().placeHolder("Buscar").paddingAll(12).borderRadius(10))
+    .icon(new ResourceIcon("ic_search", "Buscar", 20));
+```
+
 As opções são `DEFAULT`, `DONE`, `NEXT`, `PREVIOUS`, `GO`, `SEARCH` e `SEND`.
 Sem `onKeyboardAction`, a ação nativa continua automática: `NEXT`/`PREVIOUS`
 movem o foco e `DONE` fecha o teclado. Com um handler, a aplicação decide se e
@@ -291,7 +300,7 @@ ordem em inglês.
 | `Ref<T>` / `Component.ref(Ref<T>)` | Holder do componente declarativo; `ref` atribui durante a composição, antes da montagem |
 | `UI.runOnUi` | `Handler` do looper principal; executa na hora se já estiver na main thread |
 | `Column` / `Row` | children/c_child, items estático e items reativo (`ReadableState<List<T>>`) |
-| `Input` / `InputProps` | simples, filled e outlined; label/placeholder; ações IME; cor, borda, padding, tamanho e texto reativo |
+| `Input` / `InputProps` | simples, filled e outlined; label/placeholder; ícone inicial (`icon(ResourceIcon)`); ações IME; cor, borda, padding, tamanho e texto reativo |
 | `Switch` | Mesmo FQN/construtor desktop; `State<Boolean>`, descrição acessível e binding bidirecional Material |
 | `Select` / `SelectProps` | Seleção por `State<String>`; `searchable()`, `fillWidth()`, limites de tamanho e aparência nativa |
 | `Stack` / `CircleIndicator` | Camadas nativas com âncoras de canto; círculo decorativo em dp para indicar estado |

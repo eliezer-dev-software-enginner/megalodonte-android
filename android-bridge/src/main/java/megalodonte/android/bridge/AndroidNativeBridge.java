@@ -607,6 +607,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                         : dp(input.props.getHeight())));
             com.google.android.material.textfield.TextInputLayout inputLayout = inputLayouts.get(input.bridgeId());
             styleInput(field, inputLayout, input.props, ThemeManager.theme());
+            styleInputIcon(field, input, ThemeManager.theme());
             Runnable restyleInput = () -> {
                 Runnable update = () -> styleInput(field, inputLayout, input.props, ThemeManager.theme());
                 if (Looper.myLooper() == Looper.getMainLooper()) update.run();
@@ -947,7 +948,10 @@ public final class AndroidNativeBridge implements NativeBridge {
             if (component instanceof Input input) {
                 EditText field = inputFields.get(id);
                 com.google.android.material.textfield.TextInputLayout layout = inputLayouts.get(id);
-                if (field != null) styleInput(field, layout, input.props, theme);
+                if (field != null) {
+                    styleInput(field, layout, input.props, theme);
+                    styleInputIcon(field, input, theme);
+                }
                 if (layout != null) {
                     layout.setPlaceholderTextColor(ColorStateList.valueOf(color(theme.colors().placeholder())));
                 }
@@ -1767,6 +1771,17 @@ public final class AndroidNativeBridge implements NativeBridge {
         buttonSidePadding.put(b, Math.min(dp(pad[3]), dp(pad[1])));
 
         b.setEnabled(p.getVariant() != ButtonVariant.DISABLED);
+    }
+
+    /** Places the Input icon before the text, 12dp away, tinted by the theme unless it has its own tint. */
+    private void styleInputIcon(EditText field, Input input, ThemeInterface theme) {
+        ResourceIcon icon = input.icon();
+        if (icon == null) return;
+        Drawable drawable = resolveDrawable(icon.resource());
+        drawable.setBounds(0, 0, dp(icon.size()), dp(icon.size()));
+        drawable.setTint(color(icon.tint() == null ? theme.colors().textSecondary() : icon.tint()));
+        field.setCompoundDrawablesRelative(drawable, null, null, null);
+        field.setCompoundDrawablePadding(dp(12));
     }
 
     private void styleButtonIcon(android.widget.Button view, Button button) {

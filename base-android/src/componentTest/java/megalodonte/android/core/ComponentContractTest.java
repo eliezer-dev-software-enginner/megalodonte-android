@@ -287,6 +287,12 @@ public final class ComponentContractTest {
         require(defaultCalls[0] == 2,
                 "Input must preserve the native IME behavior when no custom handler is installed");
 
+        ResourceIcon searchIcon = new ResourceIcon("android:drawable/ic_menu_search", "Search", 20);
+        Input searchInput = new Input("");
+        require(searchInput.icon() == null && searchInput.icon(searchIcon) == searchInput
+                        && searchInput.icon() == searchIcon,
+                "Input must start without an icon and keep the native icon set fluently");
+
         var enabled = megalodonte.base.state.State.of(false);
         Switch toggle = new Switch("Notifications", enabled);
         require("Notifications".equals(toggle.accessibleLabel()) && toggle.state() == enabled,
