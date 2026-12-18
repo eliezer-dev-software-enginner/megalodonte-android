@@ -15,7 +15,8 @@ import megalodonte.v2.ForEach;
  * Static children are created once; use {@link #items(ReadableState, Function)}
  * for a list that re-creates its views when the data changes.
  */
-public final class Row extends LinearComponent {
+public final class Row extends LinearComponent
+        implements megalodonte.contracts.EmptyStateContract<Component, Row> {
     /** Creates an empty row with default {@link RowProps}. */
     public Row() { this(new RowProps()); }
     /**
@@ -95,6 +96,7 @@ public final class Row extends LinearComponent {
      * @throws NullPointerException  if {@code factory} is {@code null}, or returns
      *         {@code null} while the list is empty
      */
+    @Override
     public Row whenEmpty(Supplier<? extends Component> factory) { whenLastListEmpty(factory); return this; }
 
     /**

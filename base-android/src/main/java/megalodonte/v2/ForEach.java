@@ -165,9 +165,8 @@ public final class ForEach<T> extends Component implements megalodonte.base.stat
      */
     private List<Component> map(List<T> items) {
         if (items == null || items.isEmpty()) {
-            if (emptyFactory == null) return List.of();
-            return List.of(Objects.requireNonNull(emptyFactory.get(),
-                    "ForEach whenEmpty factory returned null"));
+            // Same placeholder rule as the desktop: shared by the core contract.
+            return megalodonte.contracts.EmptyStateContract.visibleContent(List.of(), emptyFactory);
         }
         List<Component> mapped = new ArrayList<>(items.size());
         for (T item : items) {
