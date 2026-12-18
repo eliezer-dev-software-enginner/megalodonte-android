@@ -1,7 +1,12 @@
 package megalodonte.props;
 import megalodonte.base.state.ReadableState;
 import megalodonte.base.state.State;
-public class InputProps extends TextProps implements megalodonte.contracts.InputPropsContract<InputProps> {
+public class InputProps extends TextProps implements megalodonte.contracts.InputPropsContract<InputProps>, DashedBorder<InputProps> {
+    private int borderDash, borderGap;
+    @Override public InputProps borderDashed(int dash, int gap) { DashedBorder.requirePositive(dash, gap); borderDash = dash; borderGap = gap; return this; }
+    @Override public boolean isBorderDashed() { return borderDash > 0; }
+    @Override public int getBorderDash() { return borderDash; }
+    @Override public int getBorderGap() { return borderGap; }
     public enum Variant { PLAIN, FILLED, OUTLINED }
     public enum ImeAction { DEFAULT, DONE, NEXT, PREVIOUS, GO, SEARCH, SEND }
 

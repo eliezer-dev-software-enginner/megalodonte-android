@@ -1197,7 +1197,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 padding[1] < 0 ? view.getPaddingRight() : dp(padding[1]),
                 padding[2] < 0 ? view.getPaddingBottom() : dp(padding[2]));
         boolean hasCustomBackground = props.getBgColor() != null || props.getBorderColor() != null
-                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0;
+                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0 || props.isBorderDashed();
         GradientDrawable background = null;
         if (hasCustomBackground) {
             background = new GradientDrawable();
@@ -1206,8 +1206,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             background.setCornerRadius(dp(props.getBorderRadius() > 0
                 ? props.getBorderRadius() : theme.border().radiusMd()));
             int strokeWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
-            background.setStroke(dp(strokeWidth), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+            stroke(background, strokeWidth, color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()), props);
         }
         if (view instanceof Spinner) {
             // Use the same thin chevron for default and styled selects.
@@ -1362,15 +1362,15 @@ public final class AndroidNativeBridge implements NativeBridge {
                 padding[1] < 0 ? field.getPaddingRight() : dp(padding[1]),
                 padding[2] < 0 ? field.getPaddingBottom() : dp(padding[2]));
         if (props.getBgColor() != null || props.getBorderColor() != null
-                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0) {
+                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0 || props.isBorderDashed()) {
             GradientDrawable background = new GradientDrawable();
             background.setColor(color(props.getBgColor() == null
                 ? theme.colors().surface() : props.getBgColor()));
             background.setCornerRadius(dp(props.getBorderRadius() > 0
                 ? props.getBorderRadius() : theme.border().radiusMd()));
             int strokeWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
-            background.setStroke(dp(strokeWidth), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+            stroke(background, strokeWidth, color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()), props);
             field.setBackground(background);
         }
     }
@@ -1409,16 +1409,23 @@ public final class AndroidNativeBridge implements NativeBridge {
         scroll.setClipToOutline(true);
     }
 
+    /** Paints a solid or dashed border; widths and dash lengths are in dp. */
+    private void stroke(GradientDrawable drawable, int width, int color, megalodonte.props.DashedBorder<?> props) {
+        if (props.isBorderDashed())
+            drawable.setStroke(dp(width), color, dp(props.getBorderDash()), dp(props.getBorderGap()));
+        else drawable.setStroke(dp(width), color);
+    }
+
     private void styleShape(View view, ShapeProps props, boolean oval, ThemeInterface theme) {
         GradientDrawable shape = new GradientDrawable();
         if (oval) shape.setShape(GradientDrawable.OVAL);
         else shape.setCornerRadius(dp(props.getBorderRadius()));
         if (props.hasBgGradient()) paintGradient(shape, props.getBgGradient());
         else shape.setColor(color(props.getBgColor() == null ? theme.colors().hover() : props.getBgColor()));
-        if (props.getBorderWidth() > 0 || props.getBorderColor() != null) {
+        if (props.getBorderWidth() > 0 || props.getBorderColor() != null || props.isBorderDashed()) {
             int width = props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width());
-            shape.setStroke(dp(width), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+            stroke(shape, width, color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()), props);
         }
         view.setBackground(shape);
     }
@@ -1463,10 +1470,8 @@ public final class AndroidNativeBridge implements NativeBridge {
         // borderColor ou borderDashed sozinhos também ligam a borda, com a espessura do tema.
         if (props.getBorderWidth() > 0 || props.getBorderColor() != null || props.isBorderDashed()) {
             int width = props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width());
-            int stroke = color(props.getBorderColor() == null ? theme.colors().border() : props.getBorderColor());
-            if (props.isBorderDashed())
-                background.setStroke(dp(width), stroke, dp(props.getBorderDash()), dp(props.getBorderGap()));
-            else background.setStroke(dp(width), stroke);
+            stroke(background, width, color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()), props);
         }
         surface.setBackground(background);
         surface.setElevation(dp(props.getElevation()));
@@ -1484,9 +1489,9 @@ public final class AndroidNativeBridge implements NativeBridge {
             ? theme.colors().background() : props.getBgColor()));
         background.setCornerRadius(dp(props.getBorderRadius() > 0
             ? props.getBorderRadius() : theme.border().radiusMd()));
-        if (props.getBorderWidth() > 0)
-            background.setStroke(dp(props.getBorderWidth()), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+        if (props.getBorderWidth() > 0 || props.isBorderDashed())
+            stroke(background, props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width()),
+                color(props.getBorderColor() == null ? theme.colors().border() : props.getBorderColor()), props);
         surface.setBackground(background);
         applyLayoutPadding(surface, props);
     }
@@ -1614,8 +1619,9 @@ public final class AndroidNativeBridge implements NativeBridge {
         background.setColor(color(valueOr(props.getBgColor(), theme.colors().background())));
         background.setCornerRadius(dp(props.getBorderRadius() > 0
             ? props.getBorderRadius() : theme.border().radiusMd()));
-        if (props.getBorderWidth() > 0)
-            background.setStroke(dp(props.getBorderWidth()), color(valueOr(props.getBorderColor(), theme.colors().border())));
+        if (props.getBorderWidth() > 0 || props.isBorderDashed())
+            stroke(background, props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width()),
+                color(valueOr(props.getBorderColor(), theme.colors().border())), props);
         table.setBackground(background);
     }
 
@@ -1664,14 +1670,14 @@ public final class AndroidNativeBridge implements NativeBridge {
                 layout.setBoxCornerRadii(radius, radius, radius, radius);
             }
         } else if (props.getBgColor() != null || props.getBorderColor() != null
-                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0) {
+                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0 || props.isBorderDashed()) {
             GradientDrawable shape = new GradientDrawable();
             shape.setColor(color(props.getBgColor() == null ? theme.colors().surface() : props.getBgColor()));
             shape.setCornerRadius(dp(props.getBorderRadius() > 0
                 ? props.getBorderRadius() : theme.border().radiusMd()));
             int borderWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
-            shape.setStroke(dp(borderWidth), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+            stroke(shape, borderWidth, color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()), props);
             field.setBackground(shape);
         }
     }
@@ -1743,8 +1749,8 @@ public final class AndroidNativeBridge implements NativeBridge {
         if (gradient != null) paintGradient(shape, gradient);
         else shape.setColor(color(p.resolveBackgroundColor(theme)));
         shape.setCornerRadius(dp(p.resolveBorderRadius(theme)));
-        int borderWidth = p.resolveBorderWidth(theme);
-        if (borderWidth > 0) shape.setStroke(dp(borderWidth), color(p.resolveBorderColor(theme)));
+        int borderWidth = p.isBorderDashed() ? Math.max(1, p.resolveBorderWidth(theme)) : p.resolveBorderWidth(theme);
+        if (borderWidth > 0) stroke(shape, borderWidth, color(p.resolveBorderColor(theme)), p);
 
         int text = color(p.resolveTextColor(theme));
         int ripple = (text & 0x00FFFFFF) | 0x33000000; // feedback de toque, no lugar da animação de opacity do JavaFX

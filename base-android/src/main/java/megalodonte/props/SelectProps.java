@@ -4,7 +4,12 @@ import megalodonte.base.state.ReadableState;
 import megalodonte.base.state.State;
 
 /** Appearance and search behavior for the native Android selection control. */
-public final class SelectProps extends TextProps implements megalodonte.contracts.SelectPropsContract<SelectProps> {
+public final class SelectProps extends TextProps implements megalodonte.contracts.SelectPropsContract<SelectProps>, DashedBorder<SelectProps> {
+    private int borderDash, borderGap;
+    @Override public SelectProps borderDashed(int dash, int gap) { DashedBorder.requirePositive(dash, gap); borderDash = dash; borderGap = gap; return this; }
+    @Override public boolean isBorderDashed() { return borderDash > 0; }
+    @Override public int getBorderDash() { return borderDash; }
+    @Override public int getBorderGap() { return borderGap; }
     private boolean searchable, disabled, fillWidth;
     private String bgColor, borderColor;
     private int borderWidth, borderRadius, height = -1;

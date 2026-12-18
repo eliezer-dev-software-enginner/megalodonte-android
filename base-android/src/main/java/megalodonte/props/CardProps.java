@@ -2,7 +2,7 @@ package megalodonte.props;
 
 /** Sizing and appearance for a native Android Card. */
 public final class CardProps implements megalodonte.contracts.CardPropsContract<CardProps>,
-        megalodonte.contracts.GradientBackgroundContract<CardProps> {
+        megalodonte.contracts.GradientBackgroundContract<CardProps>, DashedBorder<CardProps> {
     private boolean fillWidth, fillHeight;
     private int width = -2, height = -2, borderWidth, borderRadius;
     private String bgColor, borderColor;
@@ -20,13 +20,10 @@ public final class CardProps implements megalodonte.contracts.CardPropsContract<
     public CardProps bgColor(String value) { bgColor = value; return this; }
     public CardProps borderColor(String value) { borderColor = value; return this; }
     public CardProps borderWidth(int value) { borderWidth = nonnegative(value); return this; }
-    /** Draws the border dashed, 4dp dashes 4dp apart; turns the border on like {@link #borderColor(String)}. */
-    public CardProps borderDashed() { return borderDashed(4, 4); }
-    /** Draws the border dashed with the given dash and gap lengths in dp. */
-    public CardProps borderDashed(int dash, int gap) { borderDash = positive(dash); borderGap = positive(gap); return this; }
-    public boolean isBorderDashed() { return borderDash > 0; }
-    public int getBorderDash() { return borderDash; }
-    public int getBorderGap() { return borderGap; }
+    @Override public CardProps borderDashed(int dash, int gap) { DashedBorder.requirePositive(dash, gap); borderDash = dash; borderGap = gap; return this; }
+    @Override public boolean isBorderDashed() { return borderDash > 0; }
+    @Override public int getBorderDash() { return borderDash; }
+    @Override public int getBorderGap() { return borderGap; }
     /** Shadow depth in dp (default 4); 0 draws a flat card. */
     @Override public CardProps elevation(int value) { elevation = nonnegative(value); return this; }
     public int getElevation() { return elevation; }

@@ -193,11 +193,21 @@ public final class ComponentContractTest {
         require(new megalodonte.props.CardProps().getElevation() == 4
                         && new megalodonte.props.CardProps().elevation(0).getElevation() == 0,
                 "Card elevation defaults to 4 and accepts a flat card");
-        megalodonte.props.CardProps dashedCard = new megalodonte.props.CardProps().borderDashed(3, 2);
-        require(!new megalodonte.props.CardProps().isBorderDashed() && dashedCard.isBorderDashed()
-                        && dashedCard.getBorderDash() == 3 && dashedCard.getBorderGap() == 2
-                        && new megalodonte.props.CardProps().borderDashed().getBorderDash() == 4,
-                "CardProps must keep the dashed border lengths for the native renderer");
+        java.util.List<java.util.function.Supplier<megalodonte.props.DashedBorder<?>>> bordered = java.util.List.of(
+                megalodonte.props.CardProps::new, megalodonte.props.ButtonProps::new, megalodonte.props.InputProps::new,
+                megalodonte.props.SelectProps::new, megalodonte.props.DatePickerProps::new, megalodonte.props.ShapeProps::new,
+                megalodonte.props.SimpleTableProps::new, megalodonte.props.CanvaProps::new);
+        for (var create : bordered) {
+            megalodonte.props.DashedBorder<?> plain = create.get();
+            megalodonte.props.DashedBorder<?> dashed = create.get();
+            require(dashed.borderDashed(3, 2) == dashed && !plain.isBorderDashed() && dashed.isBorderDashed()
+                            && dashed.getBorderDash() == 3 && dashed.getBorderGap() == 2
+                            && create.get().borderDashed() instanceof megalodonte.props.DashedBorder<?> d && d.getBorderDash() == 4,
+                    plain.getClass().getSimpleName() + " must keep the dashed border lengths for the native renderer");
+            boolean rejected = false;
+            try { create.get().borderDashed(0, 2); } catch (IllegalArgumentException expected) { rejected = true; }
+            require(rejected, plain.getClass().getSimpleName() + " must reject a non-positive dash");
+        }
         megalodonte.props.CardProps gradientCard = new megalodonte.props.CardProps()
                 .bgGradient("#07529B", "#00345F").borderRadius(0, 0, 24, 24);
         require(gradientCard instanceof megalodonte.contracts.GradientBackgroundContract<?>

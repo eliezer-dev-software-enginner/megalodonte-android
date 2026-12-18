@@ -1,7 +1,12 @@
 package megalodonte.props;
 
 /** Appearance of an absolutely positioned native surface. */
-public final class CanvaProps extends LayoutProps<CanvaProps> implements megalodonte.contracts.CanvaPropsContract<CanvaProps> {
+public final class CanvaProps extends LayoutProps<CanvaProps> implements megalodonte.contracts.CanvaPropsContract<CanvaProps>, DashedBorder<CanvaProps> {
+    private int borderDash, borderGap;
+    @Override public CanvaProps borderDashed(int dash, int gap) { DashedBorder.requirePositive(dash, gap); borderDash = dash; borderGap = gap; return this; }
+    @Override public boolean isBorderDashed() { return borderDash > 0; }
+    @Override public int getBorderDash() { return borderDash; }
+    @Override public int getBorderGap() { return borderGap; }
     private String borderColor;
     private int borderWidth, borderRadius;
     public CanvaProps borderColor(String value) { borderColor = value; return this; }

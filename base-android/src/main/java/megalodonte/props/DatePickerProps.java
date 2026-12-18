@@ -7,7 +7,12 @@ import java.util.Objects;
 import megalodonte.base.state.State;
 
 /** Formatting and appearance of the native Android date picker field. */
-public final class DatePickerProps implements megalodonte.contracts.DatePickerPropsContract<DatePickerProps> {
+public final class DatePickerProps implements megalodonte.contracts.DatePickerPropsContract<DatePickerProps>, DashedBorder<DatePickerProps> {
+    private int borderDash, borderGap;
+    @Override public DatePickerProps borderDashed(int dash, int gap) { DashedBorder.requirePositive(dash, gap); borderDash = dash; borderGap = gap; return this; }
+    @Override public boolean isBorderDashed() { return borderDash > 0; }
+    @Override public int getBorderDash() { return borderDash; }
+    @Override public int getBorderGap() { return borderGap; }
     private DateTimeFormatter formatter;
     private Locale locale;
     private String placeholder = "AAAA-MM-DD", color, bgColor, borderColor;

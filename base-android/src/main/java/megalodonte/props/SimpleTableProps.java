@@ -1,7 +1,12 @@
 package megalodonte.props;
 
 /** Theme-aware colors and dimensions for a native Android SimpleTable. */
-public final class SimpleTableProps implements megalodonte.contracts.SimpleTablePropsContract<SimpleTableProps> {
+public final class SimpleTableProps implements megalodonte.contracts.SimpleTablePropsContract<SimpleTableProps>, DashedBorder<SimpleTableProps> {
+    private int borderDash, borderGap;
+    @Override public SimpleTableProps borderDashed(int dash, int gap) { DashedBorder.requirePositive(dash, gap); borderDash = dash; borderGap = gap; return this; }
+    @Override public boolean isBorderDashed() { return borderDash > 0; }
+    @Override public int getBorderDash() { return borderDash; }
+    @Override public int getBorderGap() { return borderGap; }
     private Double maxWidth, maxHeight;
     private String bgColor, headerBgColor, headerTextColor, borderColor;
     private String rowEvenColor, rowOddColor, rowHoverColor, selectionColor;

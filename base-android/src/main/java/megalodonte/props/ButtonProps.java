@@ -8,7 +8,12 @@ import megalodonte.common_platform.ButtonStyle;
 import megalodonte.common_platform.ButtonVariant;
 
 public class ButtonProps extends TextProps implements megalodonte.contracts.ButtonPropsContract<ButtonProps>,
-        megalodonte.contracts.GradientBackgroundContract<ButtonProps> {
+        megalodonte.contracts.GradientBackgroundContract<ButtonProps>, DashedBorder<ButtonProps> {
+    private int borderDash, borderGap;
+    @Override public ButtonProps borderDashed(int dash, int gap) { DashedBorder.requirePositive(dash, gap); borderDash = dash; borderGap = gap; return this; }
+    @Override public boolean isBorderDashed() { return borderDash > 0; }
+    @Override public int getBorderDash() { return borderDash; }
+    @Override public int getBorderGap() { return borderGap; }
     private boolean fillWidth;
     private int height = -2;
 

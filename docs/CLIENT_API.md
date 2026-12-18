@@ -48,6 +48,27 @@ O `Text` recebe o estado observável como no desktop. O framework assina o estad
 gera os IDs e envia as atualizações à view nativa. A aplicação só descreve a tela
 e altera seu estado no callback.
 
+## Borda tracejada
+
+As props com borda implementam `DashedBorder`: `CardProps`, `ButtonProps`,
+`InputProps`, `SelectProps`, `DatePickerProps`, `ShapeProps` (`Square`, `Circle`,
+`Rectangle`), `SimpleTableProps` e `CanvaProps`. `borderDashed()` desenha traços
+de 4dp separados por 4dp; `borderDashed(dash, gap)` recebe os comprimentos em dp.
+Como `borderColor`, ele liga a borda sozinho, com a espessura do tema quando
+`borderWidth` não foi definido.
+
+```java
+new Card(conteudo, new CardProps().elevation(0).borderRadius(18)
+        .borderColor(theme.colors().textSecondary()).borderDashed(3, 3));
+
+new Square(48, new ShapeProps().borderColor("#94a3b8").borderDashed());
+```
+
+Limitação: no `Input` com variante `filled()` ou `outlined()` a borda é a caixa do
+Material (`TextInputLayout`), que não tem tracejado; lá `borderDashed` é ignorado.
+Por enquanto só o Android tem o recurso; o desktop e o contrato do
+`megalodonte-core` ainda não.
+
 ## Inputs Material e ações do teclado
 
 O mesmo `Input` cobre a apresentação simples, preenchida e contornada. Não é
@@ -306,7 +327,7 @@ ordem em inglês.
 | `Stack` / `CircleIndicator` | Camadas nativas com âncoras de canto; círculo decorativo em dp para indicar estado |
 | `Rectangle` / `Swipeable` | Retângulo decorativo em dp com `ShapeProps` (indicadores, divisórias); arraste horizontal com `onSwipeLeft`/`onSwipeRight`, sem bloquear toques nem rolagem vertical |
 | `DatePicker` / `DatePickerProps` | Estado ISO com formatação, locale, edição e `State<LocalDate>` opcional; toque longo abre o calendário quando editável |
-| `Card` / `CardProps` | Um filho, fundo e borda do tema (contínua ou tracejada com `borderDashed()`), padding, tamanho e elevação nativa |
+| `Card` / `CardProps` | Um filho, fundo e borda do tema, padding, tamanho e elevação nativa |
 | `Canva` / `CanvaProps` | Filhos em coordenadas absolutas, dimensões, clique, fundo e borda nativa |
 | `FlowRow` / `FlowRowProps` | Filhos horizontais com quebra de linha, espaçamentos e alinhamento |
 | `GridFlow` / `GridFlowProps` | Células fixas com quebra conforme a largura, espaçamentos e alinhamento |

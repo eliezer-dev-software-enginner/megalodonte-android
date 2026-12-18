@@ -4,7 +4,12 @@ import java.util.Objects;
 import megalodonte.common_platform.LinearGradient;
 
 /** Fill and border of a {@link megalodonte.components.Square} or {@link megalodonte.components.Circle}. */
-public final class ShapeProps implements megalodonte.contracts.ShapePropsContract<ShapeProps> {
+public final class ShapeProps implements megalodonte.contracts.ShapePropsContract<ShapeProps>, DashedBorder<ShapeProps> {
+    private int borderDash, borderGap;
+    @Override public ShapeProps borderDashed(int dash, int gap) { DashedBorder.requirePositive(dash, gap); borderDash = dash; borderGap = gap; return this; }
+    @Override public boolean isBorderDashed() { return borderDash > 0; }
+    @Override public int getBorderDash() { return borderDash; }
+    @Override public int getBorderGap() { return borderGap; }
     private String bgColor, borderColor;
     private int borderWidth, borderRadius;
     private LinearGradient bgGradient;
