@@ -55,6 +55,8 @@ public class ButtonProps extends TextProps implements megalodonte.contracts.Butt
     private int height = -2;
 
     private megalodonte.base.state.ReadableState<String> bgColorState;
+    /** Reactive border color; {@code null} when the border color is fixed. */
+    private megalodonte.base.state.ReadableState<String> borderColorState;
 
     // Sentinel for a padding side that was never set: the side falls back to the size preset.
     private static final int UNSET = -1;
@@ -366,6 +368,22 @@ public class ButtonProps extends TextProps implements megalodonte.contracts.Butt
      */
     public ButtonProps borderColor(String c) { borderColor = c; return this; }
     /**
+     * Binds the border color to a state; the bridge restyles the button on every change.
+     * Like {@link #borderColor(String)}, it does not turn the border on by itself. While the
+     * state holds {@code null}, the fixed {@link #borderColor(String)} or the accent color is used.
+     *
+     * @param c source of the border color; must not be null
+     * @return these props, for chaining
+     * @throws NullPointerException if {@code c} is null
+     */
+    public ButtonProps borderColor(megalodonte.base.state.ReadableState<String> c) { borderColorState = java.util.Objects.requireNonNull(c); return this; }
+    /**
+     * Reactive border color; the bridge subscribes to it to restyle the button.
+     *
+     * @return the bound state, or {@code null} when the border color is fixed
+     */
+    public megalodonte.base.state.ReadableState<String> getBorderColorState() { return borderColorState; }
+    /**
      * Sets the border width. Values of 0 or less are not rejected; they mean "use the
      * style default" (theme width for OUTLINED, none otherwise).
      *
@@ -534,12 +552,15 @@ public class ButtonProps extends TextProps implements megalodonte.contracts.Butt
     }
 
     /**
-     * Resolves the border color: the explicit {@link #borderColor(String)}, else the accent color.
+     * Resolves the border color: the current value of {@link #borderColor(ReadableState)} when
+     * bound and not {@code null}, else the explicit {@link #borderColor(String)}, else the accent color.
      *
      * @param theme the active theme
      * @return a CSS-like color string
      */
     public String resolveBorderColor(ThemeInterface theme) {
+        String bound = borderColorState == null ? null : borderColorState.get();
+        if (bound != null) return bound;
         return borderColor != null ? borderColor : resolveAccentColor(theme);
     }
 

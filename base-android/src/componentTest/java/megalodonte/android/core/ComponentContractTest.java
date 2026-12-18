@@ -100,6 +100,17 @@ public final class ComponentContractTest {
         require(buttonProps.getBgColorState() == buttonBackground,
                 "Button background must retain the reactive state");
         require(buttonProps.isIconOnRight(), "Button must retain right-side icon placement");
+        State<String> buttonBorder = State.of("#0B4B91");
+        ButtonProps borderProps = new ButtonProps().borderColor("#CBD5E1").borderColor(buttonBorder);
+        require(borderProps.getBorderColorState() == buttonBorder, "Button border must retain the reactive state");
+        require("#0B4B91".equals(borderProps.resolveBorderColor(megalodonte.base.theme.ThemeManager.theme())),
+                "A bound border color must win over the fixed one");
+        buttonBorder.set("#E2E8F0");
+        require("#E2E8F0".equals(borderProps.resolveBorderColor(megalodonte.base.theme.ThemeManager.theme())),
+                "The border color must follow the state");
+        buttonBorder.set(null);
+        require("#CBD5E1".equals(borderProps.resolveBorderColor(megalodonte.base.theme.ThemeManager.theme())),
+                "A null bound border must fall back to the fixed color");
         State<Integer> buttonSize = State.of(16);
         State<String> buttonColor = State.of("#ABCDEF");
         require(buttonProps.fontSize(buttonSize).textColor(buttonColor).bold().fontFamily("sans-serif")

@@ -675,6 +675,10 @@ public final class AndroidNativeBridge implements NativeBridge {
                 Subscription backgroundSubscription = button.props().getBgColorState().observe(value -> restyleButton.run());
                 cleanup.add(backgroundSubscription::close);
             }
+            if (button.props().getBorderColorState() != null) {
+                Subscription borderSubscription = button.props().getBorderColorState().observe(value -> restyleButton.run());
+                cleanup.add(borderSubscription::close);
+            }
             if (button.props().getFontSizeState() != null) {
                 Subscription subscription = button.props().getFontSizeState().observe(value -> restyleButton.run());
                 cleanup.add(subscription::close);
