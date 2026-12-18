@@ -10,6 +10,7 @@ import java.util.Objects;
  * @param name screen title
  */
 public record RouteProps(String name) {
+    /** Rejects a {@code null} name. */
     public RouteProps {
         Objects.requireNonNull(name, "name");
     }

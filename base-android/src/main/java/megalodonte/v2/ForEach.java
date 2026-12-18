@@ -38,6 +38,13 @@ public final class ForEach<T> extends Component implements megalodonte.base.stat
     private final Function<T, ? extends Component> factory;
     private List<Component> components;
 
+    /**
+     * Maps the current list immediately, so the block can be mounted with its
+     * initial items.
+     *
+     * @param state   observable list
+     * @param factory builds one component per item
+     */
     private ForEach(ReadableState<List<T>> state, Function<T, ? extends Component> factory) {
         this.state = Objects.requireNonNull(state);
         this.factory = Objects.requireNonNull(factory);
@@ -59,21 +66,34 @@ public final class ForEach<T> extends Component implements megalodonte.base.stat
         return new ForEach<>(state, factory);
     }
 
-    /** Returns the observed list state. */
+    /** Returns the observed list state.
+     * @return the state given to {@link #of}
+     */
     public ReadableState<List<T>> state() {
         return state;
     }
 
+    /**
+     * Contract alias of {@link #state()}.
+     *
+     * @return the observed list state
+     */
     @Override public ReadableState<List<T>> getState() { return state(); }
 
     /**
      * Returns the components mapped from the last observed list snapshot.
      * The returned list is an immutable copy.
+     * @return the mapped components, in list order
      */
     public List<Component> components() {
         return List.copyOf(components);
     }
 
+    /**
+     * Contract alias of {@link #components()}.
+     *
+     * @return immutable copy of the mapped components
+     */
     @Override public List<Component> getComponents() { return components(); }
 
     /**
@@ -84,16 +104,33 @@ public final class ForEach<T> extends Component implements megalodonte.base.stat
      * {@code ListState} publishes a new list for list mutations and also
      * notifies through {@code refresh()} when an item was mutated in place.
      * </p>
+     * <p>Only updates the declarative list; the runtime then asks the bridge
+     * to replace the native views. Calling it directly does not update the
+     * screen.</p>
+     * @throws NullPointerException when the mapper returns {@code null}
      */
     public void refresh() {
         components = map(state.get());
     }
 
+    /**
+     * Exposes the mapped components as children so the runtime indexes and
+     * mounts them inside the parent layout.
+     *
+     * @return immutable copy of the mapped components
+     */
     @Override
     public List<Component> children() {
         return components();
     }
 
+    /**
+     * Applies the mapper to every item.
+     *
+     * @param items list snapshot; {@code null} is treated as an empty list
+     * @return mutable list of new components, one per item
+     * @throws NullPointerException when the mapper returns {@code null} for an item
+     */
     private List<Component> map(List<T> items) {
         if (items == null) {
             return List.of();

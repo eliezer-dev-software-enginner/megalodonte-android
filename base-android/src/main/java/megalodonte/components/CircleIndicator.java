@@ -9,8 +9,10 @@ public final class CircleIndicator extends Component {
     private final String color;
 
     /** Creates a noninteractive status dot.
+     * It is hidden from accessibility services, so convey the status in text too.
      * @param diameter diameter in dp
      * @param color CSS-style hexadecimal color
+     * @throws IllegalArgumentException when {@code diameter} is not positive
      */
     public CircleIndicator(int diameter, String color) {
         if (diameter <= 0) throw new IllegalArgumentException("Indicator diameter must be positive");
@@ -18,9 +20,11 @@ public final class CircleIndicator extends Component {
         this.color = Objects.requireNonNull(color, "color");
     }
 
-    /** Returns the diameter in dp. @return positive diameter */
+    /** Returns the diameter in dp.
+     * @return positive diameter */
     public int diameter() { return diameter; }
 
-    /** Returns the indicator color. @return color string */
+    /** Returns the indicator color.
+     * @return color string as given to the constructor */
     public String color() { return color; }
 }

@@ -17,13 +17,54 @@ import megalodonte.components.inputs.Input;
 import megalodonte.v2.ForEach;
 import megalodonte.v2.Show;
 
-/** Internal mounted tree. Screen authors never send native commands themselves. */
+/**
+ * Internal mounted tree. Screen authors never send native commands themselves.
+ * <p>
+ * One runtime lives for exactly one rendered tree: {@code Context} creates it
+ * right after {@code ScreenComponent.render()} and closes it before the next
+ * render, so a re-render always means "new runtime, new native views". While
+ * it is open, the runtime
+ * </p>
+ * <ul>
+ *   <li>indexes every component by {@link Component#bridgeId()} and checks the
+ *       backend capabilities it needs;</li>
+ *   <li>subscribes to the states that drive mounted values (Text, Input,
+ *       Checkbox, Switch, ProgressBar, Show, spacers, ForEach) and forwards
+ *       each change to the bridge as a fine-grained update, never as a new
+ *       render of the screen;</li>
+ *   <li>routes native events back to the component callbacks.</li>
+ * </ul>
+ * <p>
+ * Threading: state listeners call the bridge synchronously, and the Android
+ * bridge only accepts calls on the UI thread, so states bound to a mounted
+ * tree must be changed on the UI thread.
+ * </p>
+ */
 public final class BridgeRuntime implements AutoCloseable {
     private final NativeBridge bridge;
     private final Map<String, Component> components = new HashMap<>();
     private final Map<String, Subscription> subscriptions = new HashMap<>();
     private Subscription theme;
     private boolean closed;
+
+    /**
+     * Mounts {@code root} on {@code bridge} and starts the reactive bindings.
+     * <p>
+     * Order: index and validate the tree, mount the native views, subscribe to
+     * {@link ThemeManager} (the bridge is restyled on every theme change), then
+     * bind component states. Because {@code observe} delivers the current value
+     * immediately, each bound value is pushed once right after mounting.
+     * If any step fails the runtime closes itself, which also closes the
+     * bridge, before rethrowing.
+     * </p>
+     *
+     * @param bridge native bridge that renders the tree; owned by this runtime from now on
+     * @param root   root component returned by {@code render()}
+     * @throws IllegalArgumentException when a component instance appears twice
+     *                                  in the tree
+     * @throws RuntimeException         when the backend lacks a required
+     *                                  capability or the bridge cannot mount the tree
+     */
     public BridgeRuntime(NativeBridge bridge, Component root) {
         this.bridge = Objects.requireNonNull(bridge);
         index(Objects.requireNonNull(root));
@@ -38,6 +79,15 @@ public final class BridgeRuntime implements AutoCloseable {
             throw error;
         }
     }
+
+    /**
+     * Registers {@code component} and its descendants by id, requiring from the
+     * backend contract the capability each component family needs.
+     *
+     * @param component subtree root to index
+     * @throws IllegalArgumentException when the same instance (same id) is
+     *                                  already indexed, i.e. reused in the tree
+     */
     private void index(Component component) {
         if (component instanceof megalodonte.components.SpacerVertical || component instanceof megalodonte.components.SpacerHorizontal)
             bridge.contract().require(megalodonte.contracts.Capability.SPACING);
@@ -59,6 +109,13 @@ public final class BridgeRuntime implements AutoCloseable {
             throw new IllegalArgumentException("Component reused in the same tree: " + component.bridgeId());
         component.children().forEach(this::index);
     }
+
+    /**
+     * Binds {@code component} and, recursively, its descendants. For a
+     * {@link ForEach} the descendants are its currently mapped components.
+     *
+     * @param component subtree root to bind
+     */
     private void bindTree(Component component) {
         bind(component);
         if (component instanceof ForEach<?> forEach) {
@@ -67,6 +124,16 @@ public final class BridgeRuntime implements AutoCloseable {
             component.children().forEach(this::bindTree);
         }
     }
+
+    /**
+     * Subscribes to the state that drives one mounted component and forwards
+     * its changes to the bridge. Components without reactive content are
+     * skipped, and a component already bound is not bound twice. At most one
+     * subscription is kept per id, so it can be closed when the component is
+     * unmounted.
+     *
+     * @param component component to bind
+     */
     private void bind(Component component) {
         String id = component.bridgeId();
         if (closed || subscriptions.containsKey(id)) return;
@@ -100,6 +167,19 @@ public final class BridgeRuntime implements AutoCloseable {
         }
         if (binding != null) subscriptions.put(id, binding);
     }
+
+    /**
+     * Re-maps a {@link ForEach} after its list changed and swaps its native
+     * views. Only that block is rebuilt; the rest of the screen keeps its views.
+     * <p>
+     * Order matters: the bridge replaces the views first, then the previous
+     * components are unbound and forgotten, and only then the new components
+     * are indexed and bound. A mapper that returns cached instances therefore
+     * still works, because their old ids are released before being indexed again.
+     * </p>
+     *
+     * @param forEach mounted list block whose state notified a change
+     */
     private void refreshList(ForEach<?> forEach) {
         if (closed) return;
         List<Component> previous = forEach.components();
@@ -110,6 +190,14 @@ public final class BridgeRuntime implements AutoCloseable {
         next.forEach(this::index);
         next.forEach(this::bindTree);
     }
+
+    /**
+     * Closes the subscriptions of {@code component} and its descendants and
+     * removes them from the index. Native views are not touched here; the
+     * bridge already discarded them.
+     *
+     * @param component subtree root that left the mounted tree
+     */
     private void unmount(Component component) {
         Subscription binding = subscriptions.remove(component.bridgeId());
         if (binding != null) binding.close();
@@ -117,6 +205,19 @@ public final class BridgeRuntime implements AutoCloseable {
         else component.children().forEach(this::unmount);
         components.remove(component.bridgeId());
     }
+
+    /**
+     * Routes a native event to the target component. Unknown ids, unknown
+     * event names and payloads of the wrong type are ignored, as are events
+     * that arrive after {@link #close()}.
+     * <p>
+     * For an Input {@code "change"}, the value returned by the input's change
+     * handler (which may reformat the text, e.g. a mask) is pushed back to the
+     * native field; the bridge only rewrites the field when the text differs.
+     * </p>
+     *
+     * @param event event reported by the bridge
+     */
     private void dispatch(NativeBridge.Event event) {
         if (closed) return;
         Component target = components.get(event.componentId());
@@ -132,12 +233,35 @@ public final class BridgeRuntime implements AutoCloseable {
         else if (target instanceof Switch toggle && "change".equals(event.name()) && event.value() instanceof Boolean value)
             toggle.dispatchChange(value);
     }
+
+    /**
+     * Forwards a value to the bridge unless the runtime is closed.
+     *
+     * @param id    id of the mounted component
+     * @param value new value, see {@link NativeBridge#setValue}
+     */
     private void updateValue(String id, Object value) { if (!closed) bridge.setValue(id, value); }
+
+    /**
+     * Replaces the text of a mounted {@link Text}. Does nothing after
+     * {@link #close()}. Must run on the Android UI thread.
+     *
+     * @param id    {@link Component#bridgeId()} of a {@code Text} in this tree
+     * @param value new text
+     * @throws IllegalArgumentException when {@code id} is not a {@code Text} of this tree
+     * @throws NullPointerException     when {@code value} is {@code null}, for
+     *                                  example a text state that holds {@code null}
+     */
     public void setText(String id, String value) {
         if (closed) return;
         if (!(components.get(id) instanceof Text)) throw new IllegalArgumentException("Not a Text: " + id);
         bridge.setText(id, Objects.requireNonNull(value));
     }
+
+    /**
+     * Stops all state and theme subscriptions, forgets the tree and closes the
+     * bridge. Idempotent; events and state changes after this call are ignored.
+     */
     @Override public void close() {
         if (closed) return;
         closed = true;
