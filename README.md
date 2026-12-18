@@ -225,6 +225,67 @@ Component slider(List<Slide> slides) {
 }
 ```
 
+## Suggestion: Lombok for screen constructors
+
+Screens usually keep the `ScreenContextInterface` they receive (and sometimes
+route arguments), which means one field plus a hand-written constructor per
+screen. The framework does not require Lombok, but the author suggests it to
+remove this boilerplate; `confere-dgb` uses it this way.
+
+Add it only for compilation, so nothing is packaged in the APK:
+
+```kotlin
+dependencies {
+    compileOnly("org.projectlombok:lombok:1.18.48")
+    annotationProcessor("org.projectlombok:lombok:1.18.48")
+}
+```
+
+Instead of:
+
+```java
+public final class ConferenciaScreen implements ScreenComponent {
+    private final ScreenContextInterface ctx;
+    public ConferenciaScreen(ScreenContextInterface ctx) { this.ctx = ctx; }
+```
+
+write:
+
+```java
+@RequiredArgsConstructor
+public final class ConferenciaScreen implements ScreenComponent {
+    private final ScreenContextInterface ctx;
+```
+
+`@RequiredArgsConstructor` only takes the `final` fields that have **no value in
+their declaration**. Screen state initialized where it is declared stays out of
+the constructor:
+
+```java
+@RequiredArgsConstructor
+public final class OperacaoScreen implements ScreenComponent {
+    private final ScreenContextInterface ctx;           // constructor parameter
+    private final HomeScreen.Operacao operacao;         // constructor parameter
+    private final State<Integer> scrollY = State.of(0); // internal state, not a parameter
+
+    // generated: OperacaoScreen(ScreenContextInterface ctx, HomeScreen.Operacao operacao)
+}
+```
+
+Suggested rule:
+
+- Use `@RequiredArgsConstructor` when the screen only keeps what it receives;
+  give every internal `final` field (`State`, timers, helpers) its value in the
+  declaration.
+- Write the constructor by hand when a `final` field must be computed from a
+  parameter. The annotation has no constructor body, and a declaration such as
+  `private final X x = new X(ctx);` does not compile because `ctx` is not yet
+  assigned.
+- Parameters follow field order. Reordering fields changes the signature; with
+  two parameters of the same type (two `String`s, for example) callers still
+  compile with the values swapped, so keep those fields in a stable order or
+  write the constructor by hand.
+
 ## Modules
 
 | Module | Responsibility |
