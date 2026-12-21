@@ -181,10 +181,17 @@ public final class BridgeRuntime implements AutoCloseable {
      * still works, because their old ids are released before being indexed again.
      * </p>
      *
+     * <p>
+     * A list unmounted by an earlier listener of the same change is skipped: {@code State.set}
+     * notifies a copy of its listeners, so closing this binding during that change does not
+     * stop it. This happens when an item's own state removes the item from an outer list and
+     * the item also has a list driven by that state, such as a checkbox label.
+     * </p>
+     *
      * @param forEach mounted list block whose state notified a change
      */
     private void refreshList(ForEach<?> forEach) {
-        if (closed) return;
+        if (closed || !components.containsKey(forEach.bridgeId())) return;
         List<Component> previous = forEach.components();
         forEach.refresh();
         bridge.setChildren(forEach.bridgeId(), forEach.components());
