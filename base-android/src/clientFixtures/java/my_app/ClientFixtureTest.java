@@ -16,7 +16,7 @@ import megalodonte.contracts.Capability;
 import megalodonte.components.Text;
 import megalodonte.components.Button;
 import megalodonte.components.inputs.Input;
-import megalodonte.v2.Show;
+import megalodonte.Show;
 
 public final class ClientFixtureTest {
     static final class Bridge implements NativeBridge {

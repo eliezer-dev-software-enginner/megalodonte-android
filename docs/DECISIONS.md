@@ -139,7 +139,7 @@ e recebeu `Required type: List<T> / Provided: ListState<String>`.
 estático existente não podia aceitá-lo. O pedido era fazer esse código funcionar
 sem alterar a tela e documentar que `onMount` roda após `render`.
 
-**Decisão:** `ForEach<T>` (`megalodonte.v2`) representa um bloco de lista que
+**Decisão:** `ForEach<T>` (`megalodonte`) representa um bloco de lista que
 observa um `ReadableState<List<T>>` e mapeia cada item para um componente.
 `Column.items`/`Row.items` ganharam um overload que anexa esse bloco; o overload
 de `List<T>` estática continua existindo. A capacidade `LIST_RENDERING` passa a ser

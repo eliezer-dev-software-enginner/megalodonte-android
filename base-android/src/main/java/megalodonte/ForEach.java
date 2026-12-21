@@ -1,4 +1,4 @@
-package megalodonte.v2;
+package megalodonte;
 
 import java.util.ArrayList;
 import java.util.List;

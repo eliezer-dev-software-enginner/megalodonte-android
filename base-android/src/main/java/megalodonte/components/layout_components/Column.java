@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 import megalodonte.base.components.Component;
 import megalodonte.base.state.ReadableState;
 import megalodonte.props.ColumnProps;
-import megalodonte.v2.ForEach;
+import megalodonte.ForEach;
 
 /**
  * Vertical layout rendered as a native {@code LinearLayout}: children are placed

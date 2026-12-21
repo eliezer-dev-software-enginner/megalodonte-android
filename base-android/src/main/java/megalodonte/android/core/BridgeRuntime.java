@@ -14,8 +14,8 @@ import megalodonte.components.Switch;
 import megalodonte.components.ProgressBar;
 import megalodonte.components.ResourceIcon;
 import megalodonte.components.inputs.Input;
-import megalodonte.v2.ForEach;
-import megalodonte.v2.Show;
+import megalodonte.ForEach;
+import megalodonte.Show;
 
 /**
  * Internal mounted tree. Screen authors never send native commands themselves.

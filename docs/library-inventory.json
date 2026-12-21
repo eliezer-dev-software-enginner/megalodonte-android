@@ -491,7 +491,7 @@
       "jvmSpecificImports": [],
       "frameworkImports": [
         "megalodonte.base.components.ScreenComponent",
-        "megalodonte.base.route.v2.ScreenContextInterface"
+        "megalodonte.base.route.ScreenContextInterface"
       ],
       "publicMemberDeclarations": []
     },
@@ -511,8 +511,8 @@
         "megalodonte.application.ErrorReporter",
         "megalodonte.base.components.ComponentInterface",
         "megalodonte.base.components.ScreenComponent",
-        "megalodonte.base.route.v2.ScreenContextBase",
-        "megalodonte.base.route.v2.ScreenContextInterface"
+        "megalodonte.base.route.ScreenContextBase",
+        "megalodonte.base.route.ScreenContextInterface"
       ],
       "publicMemberDeclarations": [
         "public ScreenManager(RouteTable table)",
@@ -525,8 +525,8 @@
     },
     {
       "module": "megalodonte-base",
-      "type": "megalodonte.base.route.v2.ScreenContextBase",
-      "source": "megalodonte-base/src/main/java/megalodonte/base/route/v2/ScreenContextBase.java",
+      "type": "megalodonte.base.route.ScreenContextBase",
+      "source": "megalodonte-base/src/main/java/megalodonte/base/route/ScreenContextBase.java",
       "status": "platform-adapter-required",
       "platformImports": [
         "javafx.animation.FadeTransition",
@@ -569,8 +569,8 @@
     },
     {
       "module": "megalodonte-base",
-      "type": "megalodonte.base.route.v2.ScreenContextInterface",
-      "source": "megalodonte-base/src/main/java/megalodonte/base/route/v2/ScreenContextInterface.java",
+      "type": "megalodonte.base.route.ScreenContextInterface",
+      "source": "megalodonte-base/src/main/java/megalodonte/base/route/ScreenContextInterface.java",
       "status": "platform-adapter-required",
       "platformImports": [
         "javafx.scene.Scene",
@@ -602,8 +602,8 @@
     },
     {
       "module": "megalodonte-base",
-      "type": "megalodonte.base.v2.KeyBind",
-      "source": "megalodonte-base/src/main/java/megalodonte/base/v2/KeyBind.java",
+      "type": "megalodonte.base.KeyBind",
+      "source": "megalodonte-base/src/main/java/megalodonte/base/KeyBind.java",
       "status": "platform-adapter-required",
       "platformImports": [
         "javafx.scene.Node",
@@ -614,7 +614,7 @@
       "jvmSpecificImports": [],
       "frameworkImports": [
         "megalodonte.base.components.Component",
-        "megalodonte.base.route.v2.ScreenContextInterface"
+        "megalodonte.base.route.ScreenContextInterface"
       ],
       "publicMemberDeclarations": [
         "public KeyBind on(KeyCode key, Runnable action, Modifier... modifiers)",
@@ -1593,8 +1593,8 @@
     },
     {
       "module": "megalodonte-components",
-      "type": "megalodonte.components.v2.Input",
-      "source": "megalodonte-components/src/main/java/megalodonte/components/v2/Input.java",
+      "type": "megalodonte.components.Input",
+      "source": "megalodonte-components/src/main/java/megalodonte/components/Input.java",
       "status": "platform-adapter-required",
       "platformImports": [
         "javafx.animation.KeyFrame",
@@ -1620,7 +1620,7 @@
         "megalodonte.base.state.State",
         "megalodonte.components.FocusableFieldInterface",
         "megalodonte.components.inputs.OnChangeResult",
-        "megalodonte.props.v2.InputProps"
+        "megalodonte.props.InputProps"
       ],
       "publicMemberDeclarations": [
         "public Input(State<String> state)",
@@ -1637,8 +1637,8 @@
     },
     {
       "module": "megalodonte-components",
-      "type": "megalodonte.components.v2.Scroll",
-      "source": "megalodonte-components/src/main/java/megalodonte/components/v2/Scroll.java",
+      "type": "megalodonte.components.CustomScroll",
+      "source": "megalodonte-components/src/main/java/megalodonte/components/CustomScroll.java",
       "status": "platform-adapter-required",
       "platformImports": [
         "javafx.animation.KeyFrame",
@@ -2300,8 +2300,8 @@
     },
     {
       "module": "megalodonte-components",
-      "type": "megalodonte.props.v2.InputProps",
-      "source": "megalodonte-components/src/main/java/megalodonte/props/v2/InputProps.java",
+      "type": "megalodonte.props.InputProps",
+      "source": "megalodonte-components/src/main/java/megalodonte/props/InputProps.java",
       "status": "platform-adapter-required",
       "platformImports": [
         "javafx.geometry.Insets",
@@ -2727,8 +2727,8 @@
     },
     {
       "module": "megalodonte-reactivity",
-      "type": "megalodonte.v2.ListState",
-      "source": "megalodonte-reactivity/src/main/java/megalodonte/v2/ListState.java",
+      "type": "megalodonte.ListState",
+      "source": "megalodonte-reactivity/src/main/java/megalodonte/ListState.java",
       "status": "same-source-portable-artifact",
       "platformImports": [],
       "jvmSpecificImports": [],
@@ -2768,8 +2768,8 @@
     },
     {
       "module": "megalodonte-reactivity",
-      "type": "megalodonte.v2.Show",
-      "source": "megalodonte-reactivity/src/main/java/megalodonte/v2/Show.java",
+      "type": "megalodonte.Show",
+      "source": "megalodonte-reactivity/src/main/java/megalodonte/Show.java",
       "status": "android-adapter-partial-api",
       "platformImports": [
         "javafx.animation.Animation",
@@ -2794,8 +2794,8 @@
     },
     {
       "module": "megalodonte-router",
-      "type": "megalodonte.router.v5.Router",
-      "source": "megalodonte-router/src/main/java/megalodonte/router/v5/Router.java",
+      "type": "megalodonte.router.Router",
+      "source": "megalodonte-router/src/main/java/megalodonte/router/Router.java",
       "status": "platform-adapter-required",
       "platformImports": [
         "javafx.stage.Stage"

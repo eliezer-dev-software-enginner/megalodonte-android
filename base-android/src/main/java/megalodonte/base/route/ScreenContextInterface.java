@@ -1,4 +1,4 @@
-package megalodonte.base.route.v2;
+package megalodonte.base.route;
 
 /**
  * Context handed to each routed screen on Android, in the same package and
