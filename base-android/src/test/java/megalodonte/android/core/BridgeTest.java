@@ -193,6 +193,20 @@ public final class BridgeTest {
         listBridge.events.accept(new NativeBridge.Event(rendered[0].bridgeId(), "change", false));
         require(selected.isEmpty() && Boolean.TRUE.equals(listBridge.values.get(rendered[0].bridgeId())),
             "A component unmounted during a state change must not receive that change");
+        // Same case with the checkbox inside its own reactive list (a label that follows the
+        // state): the inner list is unmounted with the card and must not be refreshed.
+        megalodonte.ListState<String> marked = megalodonte.ListState.of(java.util.List.of("B"));
+        State<Boolean> markedB = State.of(true);
+        markedB.observe(value -> { if (!value) marked.remove("B"); });
+        megalodonte.components.Checkbox[] labelled = new megalodonte.components.Checkbox[1];
+        FakeBridge nestedBridge = new FakeBridge();
+        new BridgeRuntime(nestedBridge, new megalodonte.components.layout_components.Column()
+                .items(marked, item -> new megalodonte.components.layout_components.Column()
+                        .items(markedB.map(java.util.List::of), on ->
+                                labelled[0] = new megalodonte.components.Checkbox(on ? "Remove" : "Select", markedB))));
+        nestedBridge.events.accept(new NativeBridge.Event(labelled[0].bridgeId(), "change", false));
+        require(marked.isEmpty() && nestedBridge.lists.size() == 1,
+            "A reactive list unmounted during a state change must not be refreshed");
         FakeBridge routeBridge = new FakeBridge();
         try (Context ignored = MegalodonteApp.launch(routeBridge, Map.of(), () ->
                 MegalodonteApp.run(context -> {
