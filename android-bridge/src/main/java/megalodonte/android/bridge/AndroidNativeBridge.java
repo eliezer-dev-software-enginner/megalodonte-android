@@ -116,6 +116,13 @@ public final class AndroidNativeBridge implements NativeBridge {
         final View anchor;
         final List<Component> components = new ArrayList<>();
         final List<View> views = new ArrayList<>();
+        /**
+         * @param container Column or Row that declares the {@code ForEach}; a Row makes the block
+         *                  horizontal, which decides whether spacing becomes a start or a top margin
+         * @param parent    native layout that receives the item views directly (no wrapper view)
+         * @param spacing   container spacing in dp, reapplied after every replacement of the items
+         * @param anchor    invisible, zero-size view that marks where the block starts inside {@code parent}
+         */
         ListBlock(LinearComponent container, LinearLayout parent, int spacing, View anchor) {
             this.container = container;
             this.parent = parent;
@@ -124,16 +131,44 @@ public final class AndroidNativeBridge implements NativeBridge {
             this.anchor = anchor;
         }
     }
+    /**
+     * {@link LinearLayout} that honors the shared {@code minWidth}, {@code maxWidth} and
+     * {@code maxHeight} layout props, which the native LinearLayout has no attribute for.
+     * Negative prop values mean "not set".
+     */
     private final class BoundedLinearLayout extends LinearLayout {
         private final megalodonte.props.LayoutProps<?> props;
+        /**
+         * @param context context used to create the layout
+         * @param props   layout props; {@code minWidth} (dp) is applied once here, the maximums
+         *                are read again on every measure pass
+         */
         BoundedLinearLayout(Context context, megalodonte.props.LayoutProps<?> props) {
             super(context);
             this.props = props;
             if (props.getMinWidth() >= 0) setMinimumWidth(dimension(props.getMinWidth()));
         }
+        /**
+         * Caps both specs at the configured maximums before LinearLayout measures its children,
+         * so the children are laid out inside the bounded size.
+         *
+         * @param widthSpec  width measure spec offered by the parent
+         * @param heightSpec height measure spec offered by the parent
+         */
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
             super.onMeasure(cap(widthSpec, props.getMaxWidth()), cap(heightSpec, props.getMaxHeight()));
         }
+        /**
+         * Limits a measure spec to {@code maximum} dp. An {@code EXACTLY} spec already inside the
+         * limit is kept; otherwise the result is {@code AT_MOST} the smaller of the parent size and
+         * the limit, or {@code AT_MOST} the limit when the parent imposed no size
+         * ({@code UNSPECIFIED}, e.g. inside a ScrollView). Example at density 2: a 300dp limit is
+         * 600px, so a parent offering {@code EXACTLY 900px} becomes {@code AT_MOST 600px}.
+         *
+         * @param spec    measure spec received from the parent
+         * @param maximum maximum size in dp; a negative value means unlimited
+         * @return the spec to pass on to {@code super.onMeasure}; {@code spec} itself when unlimited
+         */
         private int cap(int spec, double maximum) {
             if (maximum < 0) return spec;
             int limit = dimension(maximum);
@@ -144,13 +179,28 @@ public final class AndroidNativeBridge implements NativeBridge {
                 ? limit : Math.min(size, limit), View.MeasureSpec.AT_MOST);
         }
     }
+    /**
+     * Draws a bitmap scaled to cover its bounds and center-cropped, like CSS
+     * {@code background-size: cover}. Used for container {@code bgImage} backgrounds, because the
+     * platform BitmapDrawable can only stretch or tile the image.
+     */
     private static final class CoverBitmapDrawable extends Drawable {
         private final Bitmap bitmap;
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        /** @param bitmap decoded image to draw; the drawable never recycles it */
         CoverBitmapDrawable(Bitmap bitmap) { this.bitmap = bitmap; }
+        /**
+         * Draws the centered part of the bitmap that, once scaled, exactly fills the bounds.
+         * Nothing is drawn while the bounds are empty or after the bitmap was recycled.
+         *
+         * @param canvas canvas supplied by the view being drawn
+         */
         @Override public void draw(Canvas canvas) {
             Rect bounds = getBounds();
             if (bounds.isEmpty() || bitmap.isRecycled()) return;
+            // The larger ratio makes the image cover both axes; the excess on the other axis is cropped
+            // equally on both sides. Example: a 1000x500 bitmap in 300x300 bounds gives
+            // scale = max(0.3, 0.6) = 0.6, a 500x500 source region starting at left = 250, top = 0.
             float scale = Math.max((float) bounds.width() / bitmap.getWidth(),
                 (float) bounds.height() / bitmap.getHeight());
             int sourceWidth = Math.min(bitmap.getWidth(), Math.round(bounds.width() / scale));
@@ -159,15 +209,47 @@ public final class AndroidNativeBridge implements NativeBridge {
             int top = (bitmap.getHeight() - sourceHeight) / 2;
             canvas.drawBitmap(bitmap, new Rect(left, top, left + sourceWidth, top + sourceHeight), bounds, paint);
         }
+        /**
+         * Applies a global opacity to the bitmap and redraws.
+         *
+         * @param alpha opacity from 0 (transparent) to 255 (opaque)
+         */
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); invalidateSelf(); }
+        /**
+         * Applies a color filter (for example a tint) to the bitmap and redraws.
+         *
+         * @param filter filter to use, or {@code null} to remove it
+         */
         @Override public void setColorFilter(android.graphics.ColorFilter filter) {
             paint.setColorFilter(filter); invalidateSelf();
         }
+        /**
+         * Reports the drawable as translucent, since the bitmap may contain transparent pixels;
+         * Android only uses this value as a compositing hint.
+         *
+         * @return {@link PixelFormat#TRANSLUCENT}
+         */
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
+    /**
+     * Spinner that stops growing past {@code SelectProps.maxWidth}. A native Spinner sizes itself
+     * to its widest option and, under an unbounded spec, can become wider than the screen.
+     */
     private final class BoundedSpinner extends Spinner {
         private final SelectProps props;
+        /**
+         * @param context context used to create the spinner
+         * @param props   select props read on every measure pass
+         */
         BoundedSpinner(Context context, SelectProps props) { super(context); this.props = props; }
+        /**
+         * When {@code maxWidth} (dp) is positive and the parent spec is unbounded or wider, replaces
+         * the width spec by {@code AT_MOST maxWidth}. A narrower parent spec and the height spec are
+         * kept as received.
+         *
+         * @param widthSpec  width measure spec offered by the parent
+         * @param heightSpec height measure spec offered by the parent
+         */
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
             if (props.getMaxWidth() > 0) {
                 int max = dimension(props.getMaxWidth());
@@ -179,16 +261,40 @@ public final class AndroidNativeBridge implements NativeBridge {
             super.onMeasure(widthSpec, heightSpec);
         }
     }
+    /**
+     * FrameLayout used for {@code Canva}: applies {@code minWidth}, {@code maxWidth} and
+     * {@code maxHeight} from {@link CanvaProps} with the same rules as {@code BoundedLinearLayout}.
+     */
     private final class BoundedFrameLayout extends FrameLayout {
         private final CanvaProps props;
+        /**
+         * @param context context used to create the layout
+         * @param props   canvas props; {@code minWidth} (dp) is applied once here, the maximums on
+         *                every measure pass
+         */
         BoundedFrameLayout(Context context, CanvaProps props) {
             super(context);
             this.props = props;
             if (props.getMinWidth() >= 0) setMinimumWidth(dimension(props.getMinWidth()));
         }
+        /**
+         * Caps both specs at the canvas maximums before FrameLayout measures the placed children.
+         *
+         * @param widthSpec  width measure spec offered by the parent
+         * @param heightSpec height measure spec offered by the parent
+         */
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
             super.onMeasure(cap(widthSpec, props.getMaxWidth()), cap(heightSpec, props.getMaxHeight()));
         }
+        /**
+         * Limits a measure spec to {@code maximum} dp; same rule as {@code BoundedLinearLayout.cap}:
+         * an {@code EXACTLY} spec inside the limit is kept, anything else becomes {@code AT_MOST}
+         * the smaller of the offered size and the limit.
+         *
+         * @param spec    measure spec received from the parent
+         * @param maximum maximum size in dp; a negative value means unlimited
+         * @return the spec to pass on to {@code super.onMeasure}
+         */
         private int cap(int spec, double maximum) {
             if (maximum < 0) return spec;
             int limit = dimension(maximum);
@@ -199,9 +305,29 @@ public final class AndroidNativeBridge implements NativeBridge {
                 ? limit : Math.min(size, limit), View.MeasureSpec.AT_MOST);
         }
     }
+    /**
+     * Wrapping row for {@code FlowRow}, like the JavaFX FlowPane: children are placed left to
+     * right with their own measured size, and a new line starts when the next child would pass
+     * the available width. The horizontal gap is {@code spacing} (dp); the vertical gap is
+     * {@code verticalSpacing}, a fractional dp value, which is why it is multiplied by the density
+     * directly instead of going through {@code dp(int)}.
+     */
     private final class FlowLayout extends ViewGroup {
         private final FlowRowProps props;
+        /**
+         * @param context context used to create the layout
+         * @param props   flow props read on every measure and layout pass (gaps, centering)
+         */
         FlowLayout(Context context, FlowRowProps props) { super(context); this.props = props; }
+        /**
+         * Measures every child with the parent's specs and simulates the line breaks: the measured
+         * width is the widest line and the height is the sum of the line heights plus the vertical
+         * gaps, both plus padding. With an {@code UNSPECIFIED} width there is no limit, so all
+         * children stay on one line.
+         *
+         * @param widthSpec  width measure spec offered by the parent
+         * @param heightSpec height measure spec offered by the parent
+         */
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
             int widthLimit = View.MeasureSpec.getMode(widthSpec) == View.MeasureSpec.UNSPECIFIED
                 ? Integer.MAX_VALUE : View.MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
@@ -225,6 +351,18 @@ public final class AndroidNativeBridge implements NativeBridge {
             setMeasuredDimension(resolveSize(usedWidth + getPaddingLeft() + getPaddingRight(), widthSpec),
                 resolveSize(usedHeight + getPaddingTop() + getPaddingBottom(), heightSpec));
         }
+        /**
+         * Positions the children line by line with the sizes from {@link #onMeasure}. The loop runs
+         * one extra iteration with a {@code null} child to flush the last line. With
+         * {@code centerHorizontal} each line is centered inside the available width; otherwise lines
+         * start at the left padding.
+         *
+         * @param changed whether this view's size or position changed
+         * @param left    left edge relative to the parent, in px
+         * @param top     top edge relative to the parent, in px
+         * @param right   right edge relative to the parent, in px
+         * @param bottom  bottom edge relative to the parent, in px
+         */
         @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
             int available = right - left - getPaddingLeft() - getPaddingRight();
             int hGap = dp(props.getSpacing());
@@ -252,12 +390,29 @@ public final class AndroidNativeBridge implements NativeBridge {
             }
         }
     }
+    /**
+     * Grid for {@code GridFlow}: every child gets the same tile size ({@code tileWidth} x
+     * {@code tileHeight} dp, 120 x 80 when not set) and the tiles fill as many columns as fit
+     * the width, wrapping into new rows.
+     */
     private final class TileLayout extends ViewGroup {
         private final GridFlowProps props;
+        /**
+         * @param context context used to create the layout
+         * @param props   grid props; a positive {@code minWidth} (dp) also sets the minimum width,
+         *                which is the width used when the parent imposes none
+         */
         TileLayout(Context context, GridFlowProps props) {
             super(context); this.props = props;
             if (props.getMinWidth() > 0) setMinimumWidth(dimension(props.getMinWidth()));
         }
+        /**
+         * Measures every child at exactly one tile and computes how many rows the tiles need for
+         * the available width.
+         *
+         * @param widthSpec  width measure spec offered by the parent
+         * @param heightSpec height measure spec offered by the parent
+         */
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
             int tileWidth = dimension(props.getTileWidth() > 0 ? props.getTileWidth() : 120);
             int tileHeight = dimension(props.getTileHeight() > 0 ? props.getTileHeight() : 80);
@@ -265,6 +420,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             int width = View.MeasureSpec.getMode(widthSpec) == View.MeasureSpec.UNSPECIFIED
                 ? Math.max(tileWidth, getMinimumWidth()) : View.MeasureSpec.getSize(widthSpec);
             int contentWidth = Math.max(tileWidth, width - getPaddingLeft() - getPaddingRight());
+            // n tiles need n * tile + (n - 1) * gap, so n = (width + gap) / (tile + gap). Example:
+            // 360px of content, 120px tiles and an 8px gap give (360 + 8) / (120 + 8) = 2 columns.
             int columns = Math.max(1, (contentWidth + gap) / (tileWidth + gap));
             int rows = (getChildCount() + columns - 1) / columns;
             int childWidthSpec = View.MeasureSpec.makeMeasureSpec(tileWidth, View.MeasureSpec.EXACTLY);
@@ -274,6 +431,17 @@ public final class AndroidNativeBridge implements NativeBridge {
                 + Math.max(0, rows - 1) * dp(props.getSpacingVertical());
             setMeasuredDimension(resolveSize(width, widthSpec), resolveSize(desiredHeight, heightSpec));
         }
+        /**
+         * Places the tiles in row-major order. The tile size is taken from the first child, since
+         * all children were measured with the same exact spec. With {@code centerHorizontal} the
+         * width of a full row ({@code min(columns, count)} tiles) is centered.
+         *
+         * @param changed whether this view's size or position changed
+         * @param left    left edge relative to the parent, in px
+         * @param top     top edge relative to the parent, in px
+         * @param right   right edge relative to the parent, in px
+         * @param bottom  bottom edge relative to the parent, in px
+         */
         @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
             if (getChildCount() == 0) return;
             int tileWidth = getChildAt(0).getMeasuredWidth(), tileHeight = getChildAt(0).getMeasuredHeight();
@@ -291,14 +459,37 @@ public final class AndroidNativeBridge implements NativeBridge {
             }
         }
     }
+    /**
+     * Vertical ScrollView of a {@code SimpleTable} that applies {@code maxWidth} and
+     * {@code maxHeight} (dp, {@code null} meaning unbounded), so a long table scrolls inside a
+     * fixed box instead of growing the screen.
+     */
     private final class BoundedTableScroll extends ScrollView {
         private final SimpleTableProps props;
+        /**
+         * @param context context used to create the scroll view
+         * @param props   table props read on every measure pass
+         */
         BoundedTableScroll(Context context, SimpleTableProps props) { super(context); this.props = props; }
+        /**
+         * Caps the specs at the table maximums, when set, before the ScrollView measures its content.
+         *
+         * @param widthSpec  width measure spec offered by the parent
+         * @param heightSpec height measure spec offered by the parent
+         */
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
             if (props.getMaxWidth() != null) widthSpec = cap(widthSpec, dimension(props.getMaxWidth()));
             if (props.getMaxHeight() != null) heightSpec = cap(heightSpec, dimension(props.getMaxHeight()));
             super.onMeasure(widthSpec, heightSpec);
         }
+        /**
+         * Limits a measure spec to {@code limit} px: an {@code EXACTLY} spec inside the limit is kept,
+         * anything else becomes {@code AT_MOST} the smaller of the offered size and the limit.
+         *
+         * @param spec  measure spec received from the parent
+         * @param limit maximum size, already converted to px
+         * @return the capped spec
+         */
         private int cap(int spec, int limit) {
             int size = View.MeasureSpec.getSize(spec);
             int mode = View.MeasureSpec.getMode(spec);
@@ -307,26 +498,75 @@ public final class AndroidNativeBridge implements NativeBridge {
                 ? limit : Math.min(size, limit), View.MeasureSpec.AT_MOST);
         }
     }
+    /** Container supplied by the Activity; receives the root view, and its context creates every widget. */
     private final ViewGroup host;
+    /** Native view of each mounted component, by bridge id; also rejects duplicate ids. */
     private final Map<String, View> views = new HashMap<>();
+    /** Inner EditText of each Input; for decorated inputs {@link #views} holds the TextInputLayout wrapper instead. */
     private final Map<String, EditText> inputFields = new HashMap<>();
+    /** Material wrappers of the inputs whose variant is not {@code PLAIN}. */
     private final Map<String, com.google.android.material.textfield.TextInputLayout> inputLayouts = new HashMap<>();
+    /** Mounted component of each id, used by {@link #applyTheme} and {@link #setValue} to know how to treat a view. */
     private final Map<String, Component> components = new HashMap<>();
+    /** Reactive list blocks, by {@code ForEach} id. */
     private final Map<String, ListBlock> listBlocks = new HashMap<>();
+    /** Subscriptions to close and listeners to remove when a component is discarded or the bridge closes. */
     private final Map<String, List<Runnable>> componentCleanup = new HashMap<>();
+    /** Row container of each SimpleTable, rebuilt by {@link #populateSimpleTable}. */
     private final Map<String, LinearLayout> tableRows = new HashMap<>();
+    /** Selected item of each SimpleTable; compared by identity when the rows are painted. */
     private final Map<String, Object> tableSelection = new HashMap<>();
+    /** Anchor views of the reactive lists (identity set), skipped when spacing is applied. */
     private final Set<View> listAnchors = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** Event sink given to {@link #mount}; {@code null} before mounting and after {@link #close}, so late native callbacks are dropped. */
     private Consumer<Event> events;
+    /**
+     * Ids being written by {@link #setValue}. Native listeners ignore changes for these ids, so a
+     * value pushed by the runtime does not come back as a user {@code change} event (feedback loop).
+     */
     private final Set<String> updating = new HashSet<>();
+    /**
+     * Creates a bridge that renders into {@code host}. Nothing is created until {@link #mount}.
+     *
+     * @param host container (normally the Activity's root FrameLayout) that will receive the root
+     *             view; {@link #mount} and {@link #close} remove all of its children
+     */
     public AndroidNativeBridge(ViewGroup host) { this.host = host; }
+    /**
+     * Fails fast when a bridge command arrives outside the Android main thread. Views may only be
+     * touched on that thread; checking here gives a clear error instead of a later
+     * {@code CalledFromWrongThreadException} or a corrupted view state.
+     *
+     * @throws IllegalStateException when called from any other thread
+     */
     private void checkThread() {
         if (Looper.myLooper() != Looper.getMainLooper())
             throw new IllegalStateException("The bridge must run on the Android UI thread");
     }
+    /**
+     * Applies the props of a {@code Text} component to its native TextView.
+     *
+     * @param view  native view created for the component
+     * @param text  component whose props are applied
+     * @param theme theme that provides the fallbacks
+     */
     private void styleText(TextView view, Text text, ThemeInterface theme) {
         styleTextView(view, text.props(), theme);
     }
+    /**
+     * Shared text styling for TextView-based widgets (Text, Checkbox label, Select rows). Reactive
+     * states (font size, color, weight) win over the static values. Fallbacks: size becomes the
+     * theme {@code body} size; color follows the tone ({@code PRIMARY} uses {@code textPrimary},
+     * {@code SECONDARY} and {@code DISABLED} use {@code textSecondary}, {@code INVERTED} uses the
+     * theme {@code background}); the font family comes from the theme or the system default.
+     * Explicit sizes go through {@link ScaleProvider#scale}, which is 1.0 on Android (see
+     * {@code MegalodonteActivity}); {@link TextView#setTextSize(float)} interprets the value as sp.
+     * Centering is only switched on, never off, so a restyle cannot undo it.
+     *
+     * @param view  view to style
+     * @param props text props to apply
+     * @param theme theme that provides the fallbacks
+     */
     private void styleTextView(TextView view, megalodonte.props.TextProps props, ThemeInterface theme) {
         Integer size = props.getFontSizeState() == null
                 ? props.getFontSize() : props.getFontSizeState().get();
@@ -349,6 +589,18 @@ public final class AndroidNativeBridge implements NativeBridge {
             view.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         }
     }
+    /**
+     * Renders a component tree into the host, replacing any tree mounted before. The previous
+     * tree is closed first (subscriptions, listeners, views), the host is painted with the theme
+     * background (layouts are transparent by default) and the root view is added filling the host.
+     *
+     * @param root   root component of the screen
+     * @param events sink that receives the native {@code click}, {@code change} and
+     *               {@code keyboardAction} events, always on the main thread
+     * @throws IllegalStateException    when called outside the main thread
+     * @throws IllegalArgumentException when the tree has an unsupported component, a misplaced
+     *                                  {@code ForEach} or a duplicate id
+     */
     @Override public void mount(Component root, Consumer<Event> events) {
         checkThread();
         close();
@@ -356,6 +608,26 @@ public final class AndroidNativeBridge implements NativeBridge {
         host.setBackgroundColor(color(ThemeManager.theme().colors().background()));
         host.addView(create(root), new ViewGroup.LayoutParams(-1, -1));
     }
+    /**
+     * Creates the native view of a component and, recursively, of its children. Mapping: Text to
+     * TextView; Button to {@link android.widget.Button}; Input to EditText, wrapped in a Material
+     * TextInputLayout unless the variant is {@code PLAIN}; Checkbox to CheckBox; Switch to
+     * MaterialSwitch; Select to Spinner or AutoCompleteTextView; DatePicker to EditText plus
+     * DatePickerDialog; Card, Stack, Show, Clickable, Swipeable and Canva to FrameLayouts;
+     * Column/Row to LinearLayout; FlowRow and GridFlow to custom ViewGroups; Scroll to ScrollView;
+     * SimpleTable to nested scroll views; Image and ResourceIcon to ImageView; shapes to a View
+     * with a GradientDrawable background.
+     * <p>The view is registered under the component's bridge id (also set as the view tag), and
+     * the subscriptions created here are stored in {@link #componentCleanup}. Reactive style
+     * states can change on any thread, so restyles run directly on the main thread and are posted
+     * to the view otherwise.</p>
+     *
+     * @param component component to render
+     * @return the native view; its LayoutParams carry the size the component asked for, which the
+     *         parent reads in {@link #linearParams} or in the FrameLayout-based containers
+     * @throws IllegalArgumentException for an unsupported component, a {@code ForEach} that is not
+     *                                  a direct child of a Column or Row, or a duplicate bridge id
+     */
     private View create(Component component) {
         List<Runnable> cleanup = new ArrayList<>();
         View view;
@@ -403,6 +675,10 @@ public final class AndroidNativeBridge implements NativeBridge {
                 Subscription backgroundSubscription = button.props().getBgColorState().observe(value -> restyleButton.run());
                 cleanup.add(backgroundSubscription::close);
             }
+            if (button.props().getBorderColorState() != null) {
+                Subscription borderSubscription = button.props().getBorderColorState().observe(value -> restyleButton.run());
+                cleanup.add(borderSubscription::close);
+            }
             if (button.props().getFontSizeState() != null) {
                 Subscription subscription = button.props().getFontSizeState().observe(value -> restyleButton.run());
                 cleanup.add(subscription::close);
@@ -415,8 +691,11 @@ public final class AndroidNativeBridge implements NativeBridge {
                 Subscription subscription = button.props().getFontWeightState().observe(value -> restyleButton.run());
                 cleanup.add(subscription::close);
             }
+            // -1 is MATCH_PARENT and -2 WRAP_CONTENT; a negative height prop means "size to content".
             nativeButton.setLayoutParams(new ViewGroup.LayoutParams(button.props().isFillWidth() ? -1 : -2,
                     button.props().getHeight() < 0 ? -2 : dp(button.props().getHeight())));
+            // The runtime runs the click handler synchronously; restyling afterwards picks up props the
+            // handler changed without a reactive state (for example a new variant).
             nativeButton.setOnClickListener(v -> {
                 if (events != null) {
                     events.accept(new Event(button.bridgeId(), "click"));
@@ -519,6 +798,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 }
                 FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     childWidth, childHeight);
+                // x/y are dp offsets that may be fractional, so they are multiplied by the density directly.
                 params.leftMargin = Math.round((float) (placement.x() * host.getResources().getDisplayMetrics().density));
                 params.topMargin = Math.round((float) (placement.y() * host.getResources().getDisplayMetrics().density));
                 surface.addView(childView, params);
@@ -551,6 +831,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = new View(host.getContext());
         } else if (component instanceof Input input) {
             boolean decorated = input.props.getVariant() != InputProps.Variant.PLAIN;
+            // Material widgets require a Material3 theme; the host is a plain Activity, so the
+            // decorated field gets a themed context of its own.
             Context fieldContext = decorated
                 ? new ContextThemeWrapper(host.getContext(), com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar)
                 : host.getContext();
@@ -565,6 +847,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             if (!input.props.isEditable()) field.setKeyListener(null);
             int imeAction = imeAction(input);
             field.setImeOptions(imeAction);
+            // Only afterTextChanged matters: it forwards the full text as a "change" event, except while
+            // setValue writes the runtime's own value (updating), which would otherwise echo back.
             TextWatcher watcher = new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
                 @Override public void onTextChanged(CharSequence text, int start, int before, int count) { }
@@ -573,6 +857,10 @@ public final class AndroidNativeBridge implements NativeBridge {
                 }
             };
             field.addTextChangedListener(watcher);
+            // A hardware Enter arrives as IME_ACTION_NONE; in single-line fields it is treated as the
+            // configured action, in multiline fields it keeps inserting a new line. The runtime receives a
+            // Runnable with the native default (move focus or hide the keyboard) and decides whether to
+            // run it (Input.dispatchKeyboardAction).
             field.setOnEditorActionListener((v, action, event) -> {
                 boolean hardwareEnter = event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER;
                 if (action == EditorInfo.IME_ACTION_NONE && (!hardwareEnter || input.multiline())) return false;
@@ -598,6 +886,9 @@ public final class AndroidNativeBridge implements NativeBridge {
                 field.setHint(input.props.getPlaceholder());
                 view = field;
             }
+            // Width keeps the negative sentinels (-1 fill, -2 wrap). Height -1 fills; other negative
+            // values wrap, except a multiline field without min/max height, which gets 120dp so it does
+            // not collapse to a single line.
             view.setLayoutParams(new ViewGroup.LayoutParams(
                 input.props.getWidth() < 0 ? input.props.getWidth() : dp(input.props.getWidth()),
                 input.props.getHeight() == -1 ? -1
@@ -607,6 +898,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                         : dp(input.props.getHeight())));
             com.google.android.material.textfield.TextInputLayout inputLayout = inputLayouts.get(input.bridgeId());
             styleInput(field, inputLayout, input.props, ThemeManager.theme());
+            styleInputIcon(field, input, ThemeManager.theme());
             Runnable restyleInput = () -> {
                 Runnable update = () -> styleInput(field, inputLayout, input.props, ThemeManager.theme());
                 if (Looper.myLooper() == Looper.getMainLooper()) update.run();
@@ -653,6 +945,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             cleanup.add(() -> field.setOnCheckedChangeListener(null));
             view = field;
         } else if (component instanceof Switch toggle) {
+            // MaterialSwitch needs a Material3 theme, which the plain host Activity does not provide.
             Context toggleContext = new ContextThemeWrapper(host.getContext(),
                 com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar);
             com.google.android.material.materialswitch.MaterialSwitch field =
@@ -669,6 +962,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = field;
         } else if (component instanceof ProgressBar progress) {
             android.widget.ProgressBar field = new android.widget.ProgressBar(host.getContext(), null, android.R.attr.progressBarStyleHorizontal);
+            // Progress is a percentage; the value arrives through setValue and the tint through applyTheme.
             field.setMax(100);
             view = field;
         } else if (component instanceof Scroll scroll) {
@@ -679,6 +973,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             bindScrollPosition(field, scroll.scrollYState());
             view = field;
         } else if (component instanceof Show show) {
+            // Show keeps its branches stacked: child 0 is shown when the condition holds, the optional
+            // child 1 is the "else" branch; setValue switches their visibility.
             FrameLayout field = new FrameLayout(host.getContext());
             field.setClipChildren(false);
             for (Component child : show.children())
@@ -726,6 +1022,18 @@ public final class AndroidNativeBridge implements NativeBridge {
         if (!cleanup.isEmpty()) componentCleanup.put(component.bridgeId(), cleanup);
         return view;
     }
+    /**
+     * Wraps content in a clickable surface with a ripple drawn over it. The surface copies the
+     * child's requested size (a layout's own fill props when the child is a Column/Row). The
+     * ripple is the theme {@code textPrimary} at alpha {@code 0x1F} (about 12%), masked by a copy
+     * of the child's background so rounded corners clip it, or by a full rectangle when the child
+     * has no shape. Accessibility services see a Button. Clicks call
+     * {@code Clickable.performClick()} directly instead of going through the event sink. The
+     * ripple color is computed once, so a later theme change does not update it.
+     *
+     * @param clickable component that declares the content, the enabled flag and the action
+     * @return the clickable FrameLayout that contains the child view
+     */
     private View createClickable(Clickable clickable) {
         FrameLayout surface = new FrameLayout(host.getContext());
         View child = create(clickable.content());
@@ -755,6 +1063,12 @@ public final class AndroidNativeBridge implements NativeBridge {
         surface.setFocusable(true);
         surface.setEnabled(clickable.isEnabled());
         surface.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            /**
+             * Announces the surface as a Button, so screen readers say it can be activated.
+             *
+             * @param host view being described
+             * @param info node filled by the platform, then given the Button class name
+             */
             @Override public void onInitializeAccessibilityNodeInfo(View host,
                     android.view.accessibility.AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
@@ -764,6 +1078,18 @@ public final class AndroidNativeBridge implements NativeBridge {
         surface.setOnClickListener(ignored -> clickable.performClick());
         return surface;
     }
+    /**
+     * Wraps content in a surface that recognizes horizontal swipes. While dragging, the child
+     * follows the finger ({@code translationX}); on release it slides back in 180 ms. A swipe is
+     * reported when the horizontal distance reaches {@code thresholdDp}, with
+     * {@code performSwipe(true)} for a leftward swipe. The system touch slop separates taps and
+     * vertical scrolling from a drag; once a horizontal drag starts the parents are asked not to
+     * intercept, so an enclosing Scroll does not steal the gesture. Children are clipped so the
+     * translated content does not paint over neighbours.
+     *
+     * @param swipeable component that declares the content, the threshold and the swipe action
+     * @return the FrameLayout that handles the gesture
+     */
     private View createSwipeable(Swipeable swipeable) {
         View child = create(swipeable.content());
         ViewGroup.LayoutParams requested = child.getLayoutParams();
@@ -781,6 +1107,10 @@ public final class AndroidNativeBridge implements NativeBridge {
 
             // Intercepta só arrastes horizontais: toques e rolagem vertical
             // continuam chegando ao conteúdo e ao Scroll pai.
+            /**
+             * @param event touch event about to reach the content
+             * @return {@code true} once a horizontal drag is recognized, taking the gesture from the content
+             */
             @Override public boolean onInterceptTouchEvent(MotionEvent event) {
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN -> { downX = event.getX(); downY = event.getY(); dragging = false; }
@@ -796,6 +1126,14 @@ public final class AndroidNativeBridge implements NativeBridge {
                 return dragging;
             }
 
+            /**
+             * Handles the drag after interception, or when the content did not consume the touch:
+             * moves the child, and on up or cancel animates it back. Only an {@code ACTION_UP} past the
+             * threshold fires the swipe; a cancel never does.
+             *
+             * @param event touch event for this surface
+             * @return {@code true} for the events handled here
+             */
             @Override public boolean onTouchEvent(MotionEvent event) {
                 float dx = event.getX() - downX;
                 switch (event.getActionMasked()) {
@@ -825,6 +1163,17 @@ public final class AndroidNativeBridge implements NativeBridge {
         surface.setClipChildren(true);
         return surface;
     }
+    /**
+     * Renders a {@code ForEach} inline in its parent layout. An invisible, zero-size anchor
+     * ({@code GONE}) marks where the block starts; the item views are then added directly to the
+     * parent, without a wrapper view, so they take part in the parent's spacing, weights and
+     * alignment like any other child.
+     *
+     * @param layout    native layout of the parent Column or Row
+     * @param container parent component, used for the child params and the spacing
+     * @param forEach   reactive list whose current components are rendered
+     * @throws IllegalArgumentException when another list with the same id is already mounted
+     */
     private void mountListBlock(LinearLayout layout, LinearComponent container, ForEach<?> forEach) {
         View anchor = new View(host.getContext());
         anchor.setVisibility(View.GONE);
@@ -840,6 +1189,17 @@ public final class AndroidNativeBridge implements NativeBridge {
         if (listBlocks.putIfAbsent(forEach.bridgeId(), block) != null)
             throw new IllegalArgumentException("Duplicate reactive list id: " + forEach.bridgeId());
     }
+    /**
+     * Replaces the items of a mounted reactive list. The previous components are discarded
+     * (subscriptions and registry entries), their views removed, the new views inserted right
+     * after the anchor in order, and the spacing of the whole parent recomputed, since the first
+     * visible item may have changed.
+     *
+     * @param componentId id of the mounted {@code ForEach}
+     * @param children    new components in display order; copied, so {@code null} elements are rejected
+     * @throws IllegalStateException    when called outside the main thread
+     * @throws IllegalArgumentException when {@code componentId} is not a mounted reactive list
+     */
     @Override public void setChildren(String componentId, List<Component> children) {
         checkThread();
         ListBlock block = listBlocks.get(componentId);
@@ -858,6 +1218,17 @@ public final class AndroidNativeBridge implements NativeBridge {
         }
         applySpacing(block.parent, block.spacing, block.horizontal);
     }
+    /**
+     * Computes the LinearLayout params of a child of a Column or Row. Size precedence: a child
+     * layout's own width/height props (fill, fixed dp or wrap); Scroll and Show fill the width of
+     * a Column; otherwise the size the child view asked for in {@link #create}. Spacers use their
+     * percent as weight, or weight 1 when flexible, or their fixed size in dp on the main axis.
+     *
+     * @param container parent Column or Row; a Row makes the main axis horizontal
+     * @param child     component being added
+     * @param childView native view already created for {@code child}
+     * @return params ready for {@code addView}
+     */
     private LinearLayout.LayoutParams linearParams(LinearComponent container, Component child, View childView) {
         boolean horizontal = container instanceof Row;
         int width = -2, height = -2;
@@ -874,6 +1245,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             if (height == -2 && requested.height != -2) height = requested.height;
         }
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, height);
+        // "Fill" on the main axis means "take the remaining space": MATCH_PARENT there would take the
+        // whole parent and push later siblings out, so Android expresses it as size 0 plus weight 1.
         if (height == -1 && !horizontal) { params.height = 0; params.weight = 1; }
         if (width == -1 && horizontal) { params.width = 0; params.weight = 1; }
         if (child instanceof megalodonte.components.SpacerVertical space) {
@@ -893,6 +1266,16 @@ public final class AndroidNativeBridge implements NativeBridge {
         }
         return params;
     }
+    /**
+     * Applies the container spacing as margins between children: the first child gets no leading
+     * margin, each following one a top margin (Column) or start margin (Row) of {@code spacing} dp.
+     * List anchors are skipped so they never count as the first item. Children hidden with
+     * {@code GONE} (for example a false Show) still count.
+     *
+     * @param layout     layout whose children are updated
+     * @param spacing    gap between children, in dp
+     * @param horizontal {@code true} for a Row
+     */
     private void applySpacing(LinearLayout layout, int spacing, boolean horizontal) {
         int visible = 0;
         for (int i = 0; i < layout.getChildCount(); i++) {
@@ -911,6 +1294,14 @@ public final class AndroidNativeBridge implements NativeBridge {
             visible++;
         }
     }
+    /**
+     * Forgets a component subtree that leaves the screen: walks the children (and the items of a
+     * {@code ForEach}, dropping its list block and anchor), removes the registry entries and runs
+     * the cleanup actions (subscriptions, listeners). The views are not removed from their parent;
+     * the caller does that.
+     *
+     * @param component root of the subtree being removed
+     */
     private void discard(Component component) {
         if (component instanceof ForEach<?> forEach) {
             ListBlock block = listBlocks.remove(forEach.bridgeId());
@@ -928,10 +1319,37 @@ public final class AndroidNativeBridge implements NativeBridge {
         List<Runnable> cleanup = componentCleanup.remove(component.bridgeId());
         if (cleanup != null) cleanup.forEach(Runnable::run);
     }
+    /**
+     * Converts density-independent pixels to physical pixels, rounding to the nearest pixel.
+     * Example: 16dp at density 2.75 is 44px.
+     *
+     * @param value size in dp
+     * @return size in px
+     */
     private int dp(int value) { return Math.round(value * host.getResources().getDisplayMetrics().density); }
+    /**
+     * Converts a size prop to a LayoutParams value. Negative values pass through unchanged because
+     * props use the Android sentinels ({@code -1} MATCH_PARENT for fill, {@code -2} WRAP_CONTENT);
+     * other values are rounded to whole dp and converted, e.g. 12.6 becomes {@code dp(13)}.
+     *
+     * @param value size in dp, or a negative sentinel
+     * @return size in px, or the sentinel
+     */
     private int dimension(double value) { return value < 0 ? (int) value : dp((int) Math.round(value)); }
-    /** Parses a color with the shared CSS rules; see {@link AndroidColors}. */
+    /**
+     * Parses a color with the shared CSS rules; see {@link AndroidColors}.
+     *
+     * @param value CSS-like color string
+     * @return the ARGB color
+     * @throws IllegalArgumentException when the color is not recognized
+     */
     private int color(String value) { return AndroidColors.parse(value); }
+    /**
+     * Describes this backend to the runtime: name {@code android}, the current contract version
+     * and the capabilities it declares.
+     *
+     * @return the Android backend contract
+     */
     @Override public BackendContract contract() {
         return new BackendContract("android", BackendContract.CURRENT_VERSION,
             Set.of(Capability.TEXT, Capability.BUTTON, Capability.CONTAINER, Capability.REACTIVE_STATE, Capability.THEME_TOKENS,
@@ -939,6 +1357,18 @@ public final class AndroidNativeBridge implements NativeBridge {
                 Capability.SCROLL, Capability.CONDITIONAL_RENDERING, Capability.SPACING, Capability.LIST_RENDERING,
                 Capability.IMAGE));
     }
+    /**
+     * Restyles every mounted view with a new theme without recreating the tree, so typed text,
+     * selection and scroll positions are kept. The host background is repainted and each view is
+     * restyled according to its component (inputs with their boxes and icons, switches, selects,
+     * date pickers, shapes, cards, canvases, flow rows, tables with their rows rebuilt, buttons,
+     * texts, checkboxes, menu bars, layout backgrounds, progress tint). Other TextViews only get
+     * the theme font family. Not restyled: the Clickable ripple, CircleIndicator colors and the
+     * button icon tint.
+     *
+     * @param theme theme to apply
+     * @throws IllegalStateException when called outside the main thread
+     */
     @Override public void applyTheme(ThemeInterface theme) {
         checkThread();
         host.setBackgroundColor(color(theme.colors().background()));
@@ -947,7 +1377,10 @@ public final class AndroidNativeBridge implements NativeBridge {
             if (component instanceof Input input) {
                 EditText field = inputFields.get(id);
                 com.google.android.material.textfield.TextInputLayout layout = inputLayouts.get(id);
-                if (field != null) styleInput(field, layout, input.props, theme);
+                if (field != null) {
+                    styleInput(field, layout, input.props, theme);
+                    styleInputIcon(field, input, theme);
+                }
                 if (layout != null) {
                     layout.setPlaceholderTextColor(ColorStateList.valueOf(color(theme.colors().placeholder())));
                 }
@@ -1011,6 +1444,20 @@ public final class AndroidNativeBridge implements NativeBridge {
                 progress.setProgressTintList(ColorStateList.valueOf(color(theme.colors().primary())));
         });
     }
+    /**
+     * Writes a runtime value into a mounted native control. Supported pairs: Input with a
+     * {@code String} (skipped when equal, so the cursor is not reset while typing, otherwise the
+     * cursor goes to the end); Checkbox and Switch with a {@code Boolean} ({@code null} is false);
+     * ProgressBar with an {@code Integer} clamped to 0..100; Show with a {@code Boolean} (switches
+     * between its branches and hides the container when there is no "else" branch); spacers with
+     * an {@code Integer} size in dp (ignored for flexible spacers). While writing, the id is kept
+     * in {@link #updating} so the native listeners do not report the change back.
+     *
+     * @param id    bridge id of the mounted component
+     * @param value new value
+     * @throws IllegalStateException    outside the main thread, or when an Input has no native field
+     * @throws IllegalArgumentException when the id is unknown or the value type does not match the component
+     */
     @Override public void setValue(String id, Object value) {
         checkThread();
         View view = views.get(id);
@@ -1042,6 +1489,14 @@ public final class AndroidNativeBridge implements NativeBridge {
             } else throw new IllegalArgumentException("Invalid property update for " + component.getClass().getSimpleName());
         } finally { updating.remove(id); }
     }
+    /**
+     * Replaces the text of a mounted {@code Text}; its style is kept.
+     *
+     * @param id    bridge id of the Text
+     * @param value new text
+     * @throws IllegalStateException    when called outside the main thread
+     * @throws IllegalArgumentException when the id is not a mounted Text
+     */
     @Override public void setText(String id, String value) {
         checkThread();
         View view = views.get(id);
@@ -1049,6 +1504,14 @@ public final class AndroidNativeBridge implements NativeBridge {
             throw new IllegalArgumentException("Not a mounted Text: " + id);
         ((TextView) view).setText(value);
     }
+    /**
+     * Releases the mounted tree: drops the event sink first (late native callbacks are ignored),
+     * runs every cleanup action, clears the registries, removes the click listeners and removes all
+     * views from the host. AdapterViews are skipped because {@code setOnClickListener} throws on
+     * them. Calling it again is harmless; {@link #mount} calls it before rendering.
+     *
+     * @throws IllegalStateException when called outside the main thread
+     */
     @Override public void close() {
         checkThread();
         events = null;
@@ -1070,6 +1533,16 @@ public final class AndroidNativeBridge implements NativeBridge {
     }
 
     //------------------
+    /**
+     * Colors a MaterialSwitch: track in the theme {@code primary} when on and {@code secondary}
+     * when off, thumb in the theme {@code surface} in both states, label in the props text color
+     * (resolved against the theme), size from props or the theme {@code body} size, theme font
+     * family. Reactive font states are not observed for switches.
+     *
+     * @param toggle    native switch
+     * @param component Switch component whose props are applied
+     * @param theme     theme that provides the colors
+     */
     private void styleSwitch(com.google.android.material.materialswitch.MaterialSwitch toggle,
                              Switch component, ThemeInterface theme) {
         int[][] states = { { android.R.attr.state_checked }, { -android.R.attr.state_checked } };
@@ -1085,6 +1558,18 @@ public final class AndroidNativeBridge implements NativeBridge {
             ? Typeface.DEFAULT : Typeface.create(theme.typography().fontFamily(), Typeface.NORMAL));
     }
 
+    /**
+     * Creates the native control of a {@code Select} and binds it to {@code select.state} in both
+     * directions. A searchable select uses an AutoCompleteTextView that filters the options while
+     * typing (threshold 0 and a tap open the full list); picking an option sets the state, while
+     * free text that matches no option is not stored. Otherwise a {@code BoundedSpinner} is used,
+     * with an adapter that styles the selected row and the dropdown rows like a Text. State values
+     * that are not among the options leave the Spinner where it is.
+     *
+     * @param select  component with the options, state and props
+     * @param cleanup list that receives the subscriptions and listener removals
+     * @return the Spinner or AutoCompleteTextView
+     */
     private View createSelect(Select select, List<Runnable> cleanup) {
         SelectProps props = select.props;
         Context context = host.getContext();
@@ -1094,6 +1579,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             ArrayAdapter<String> adapter = new ArrayAdapter<>(context,
                 android.R.layout.simple_dropdown_item_1line, select.options);
             field.setAdapter(adapter);
+            // Threshold 0 lets the dropdown open before any character is typed.
             field.setThreshold(0);
             field.setOnClickListener(ignored -> field.showDropDown());
             field.setOnItemClickListener((parent, row, position, id) -> {
@@ -1111,11 +1597,27 @@ public final class AndroidNativeBridge implements NativeBridge {
             Spinner spinner = new BoundedSpinner(context, props);
             ArrayAdapter<String> adapter = new ArrayAdapter<>(context,
                 android.R.layout.simple_spinner_item, select.options) {
+                /**
+                 * Styles the row shown inside the closed Spinner with the select's text props.
+                 *
+                 * @param position option index
+                 * @param reused   row view recycled by the Spinner, or {@code null}
+                 * @param parent   Spinner that hosts the row
+                 * @return the styled row
+                 */
                 @Override public View getView(int position, View reused, ViewGroup parent) {
                     View row = super.getView(position, reused, parent);
                     if (row instanceof TextView label) styleTextView(label, props, ThemeManager.theme());
                     return row;
                 }
+                /**
+                 * Styles each row of the open dropdown with the select's text props.
+                 *
+                 * @param position option index
+                 * @param reused   row view recycled by the list, or {@code null}
+                 * @param parent   dropdown list that hosts the row
+                 * @return the styled row
+                 */
                 @Override public View getDropDownView(int position, View reused, ViewGroup parent) {
                     View row = super.getDropDownView(position, reused, parent);
                     if (row instanceof TextView label) styleTextView(label, props, ThemeManager.theme());
@@ -1125,7 +1627,21 @@ public final class AndroidNativeBridge implements NativeBridge {
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
             spinner.setAdapter(adapter);
             spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                /**
+                 * Keeps the state unchanged when the Spinner loses its selection.
+                 *
+                 * @param parent the Spinner
+                 */
                 @Override public void onNothingSelected(AdapterView<?> parent) { }
+                /**
+                 * Copies the chosen option into the state, skipping equal values to avoid a redundant
+                 * notification. The Spinner also calls this for its initial selection after layout.
+                 *
+                 * @param parent   the Spinner
+                 * @param row      row view that was selected
+                 * @param position option index
+                 * @param id       adapter row id (equal to the position for ArrayAdapter)
+                 */
                 @Override public void onItemSelected(AdapterView<?> parent, View row, int position, long id) {
                     if (position < select.options.size()) {
                         String chosen = select.options.get(position);
@@ -1167,6 +1683,20 @@ public final class AndroidNativeBridge implements NativeBridge {
         return control;
     }
 
+    /**
+     * Applies SelectProps to a Spinner or AutoCompleteTextView: enabled flag, fill width,
+     * fixed height (dp), minimum and maximum width, padding and background. Padding sides follow
+     * the props order (top, right, bottom, left); a negative side keeps the current padding. A
+     * GradientDrawable background is only built when some background or border prop is set, with
+     * the theme {@code surface}, {@code radiusMd}, border width and border color as fallbacks.
+     * Spinners always get their own thin chevron (10 x 6dp, 1dp stroke, text color) layered at
+     * the end with a 12dp inset, and at least 36dp of right padding so the text never runs under
+     * it. The AutoCompleteTextView gets the text style here; Spinner rows are styled by the adapter.
+     *
+     * @param view  native select control
+     * @param props select props to apply
+     * @param theme theme that provides the fallbacks
+     */
     private void styleSelect(View view, SelectProps props, ThemeInterface theme) {
         view.setEnabled(!props.isDisabled());
         if (props.isFillWidth()) {
@@ -1193,7 +1723,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 padding[1] < 0 ? view.getPaddingRight() : dp(padding[1]),
                 padding[2] < 0 ? view.getPaddingBottom() : dp(padding[2]));
         boolean hasCustomBackground = props.getBgColor() != null || props.getBorderColor() != null
-                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0;
+                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0 || props.isBorderDashed();
         GradientDrawable background = null;
         if (hasCustomBackground) {
             background = new GradientDrawable();
@@ -1202,8 +1732,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             background.setCornerRadius(dp(props.getBorderRadius() > 0
                 ? props.getBorderRadius() : theme.border().radiusMd()));
             int strokeWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
-            background.setStroke(dp(strokeWidth), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+            stroke(background, strokeWidth, color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()), props);
         }
         if (view instanceof Spinner) {
             // Use the same thin chevron for default and styled selects.
@@ -1225,6 +1755,11 @@ public final class AndroidNativeBridge implements NativeBridge {
                     paint.setColor(arrowColor);
                 }
 
+                /**
+                 * Draws a "V" chevron 10dp wide and 6dp tall centered in the bounds.
+                 *
+                 * @param canvas canvas of the Spinner background
+                 */
                 @Override
                 public void draw(android.graphics.Canvas canvas) {
                     android.graphics.Rect bounds = getBounds();
@@ -1239,18 +1774,23 @@ public final class AndroidNativeBridge implements NativeBridge {
                     canvas.drawPath(path, paint);
                 }
 
+                /** @param alpha chevron opacity from 0 to 255 */
                 @Override
                 public void setAlpha(int alpha) { paint.setAlpha(alpha); }
 
+                /** @param colorFilter filter applied to the chevron stroke, or {@code null} */
                 @Override
                 public void setColorFilter(android.graphics.ColorFilter colorFilter) { paint.setColorFilter(colorFilter); }
 
+                /** @return translucent, since only the stroke is painted */
                 @Override
                 public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
 
+                /** @return a 20dp box, so the LayerDrawable reserves room for the chevron */
                 @Override
                 public int getIntrinsicWidth() { return dp(20); }
 
+                /** @return a 20dp box, matching the intrinsic width */
                 @Override
                 public int getIntrinsicHeight() { return dp(20); }
             };
@@ -1269,6 +1809,19 @@ public final class AndroidNativeBridge implements NativeBridge {
         if (background != null) view.setBackground(background);
     }
 
+    /**
+     * Creates a DatePicker as an EditText bound to {@code component.state}, which stores the date
+     * as ISO text ({@code yyyy-MM-dd}). The field shows the date with the props formatter (ISO when
+     * none); a state that does not parse is shown as is. When the props carry a
+     * {@code LocalDate} value state, it is kept in sync in both directions and its initial value
+     * wins. Editable pickers parse the typed text with the formatter when the field loses focus
+     * (invalid text is reverted) and open the dialog on long press; read-only pickers are not
+     * focusable and open the native DatePickerDialog on tap, starting at the current date or today.
+     *
+     * @param component DatePicker component with the state and props
+     * @param cleanup   list that receives the subscriptions and listener removals
+     * @return the EditText that displays the date
+     */
     private View createDatePicker(DatePicker component, List<Runnable> cleanup) {
         DatePickerProps props = component.props;
         EditText field = new EditText(host.getContext());
@@ -1310,6 +1863,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             LocalDate initial;
             try { initial = LocalDate.parse(component.state.get()); }
             catch (RuntimeException error) { initial = LocalDate.now(); }
+            // DatePickerDialog months are 0-based (January = 0) while LocalDate months are 1-based.
             new DatePickerDialog(host.getContext(), (picker, year, month, day) ->
                 component.state.set(LocalDate.of(year, month + 1, day).toString()),
                 initial.getYear(), initial.getMonthValue() - 1, initial.getDayOfMonth()).show();
@@ -1333,6 +1887,16 @@ public final class AndroidNativeBridge implements NativeBridge {
         return field;
     }
 
+    /**
+     * Applies DatePickerProps to the field: placeholder, font size (props or theme {@code body}),
+     * text color (props or tone), placeholder color, fixed width and height in dp, padding (props
+     * order top, right, bottom, left; negative keeps the current side) and, when any background or
+     * border prop is set, a GradientDrawable with the theme fallbacks.
+     *
+     * @param field native field of the date picker
+     * @param props date picker props to apply
+     * @param theme theme that provides the fallbacks
+     */
     private void styleDatePicker(EditText field, DatePickerProps props, ThemeInterface theme) {
         field.setHint(props.getPlaceholder());
         field.setTextSize(props.getFontSize() > 0
@@ -1358,29 +1922,56 @@ public final class AndroidNativeBridge implements NativeBridge {
                 padding[1] < 0 ? field.getPaddingRight() : dp(padding[1]),
                 padding[2] < 0 ? field.getPaddingBottom() : dp(padding[2]));
         if (props.getBgColor() != null || props.getBorderColor() != null
-                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0) {
+                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0 || props.isBorderDashed()) {
             GradientDrawable background = new GradientDrawable();
             background.setColor(color(props.getBgColor() == null
                 ? theme.colors().surface() : props.getBgColor()));
             background.setCornerRadius(dp(props.getBorderRadius() > 0
                 ? props.getBorderRadius() : theme.border().radiusMd()));
             int strokeWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
-            background.setStroke(dp(strokeWidth), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+            stroke(background, strokeWidth, color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()), props);
             field.setBackground(background);
         }
     }
 
+    /**
+     * Applies layout padding props, converting dp to px. Props list the sides as top, right,
+     * bottom, left; Android's {@code setPadding} takes left, top, right, bottom.
+     *
+     * @param view  view that receives the padding
+     * @param props layout props with the padding sides in dp
+     */
     private void applyLayoutPadding(View view, megalodonte.props.LayoutProps<?> props) {
         int[] sides = props.getPaddingSides(); // top, right, down, left
         view.setPadding(dp(sides[3]), dp(sides[0]), dp(sides[1]), dp(sides[2]));
     }
 
-    /** Keeps a Scroll's vertical position (dp) in its State and restores it after layout. */
+    /**
+     * Keeps a Scroll's vertical position (dp) in its State and restores it after layout.
+     * Scroll events convert px back to dp, so the stored value does not depend on the density.
+     *
+     * @param field    native scroll view
+     * @param position state with the position in dp; {@code null} disables the binding
+     */
     private void bindScrollPosition(ScrollView field, megalodonte.base.state.State<Integer> position) {
         if (position == null) return;
         float density = host.getResources().getDisplayMetrics().density;
         field.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            /**
+             * Restores the saved position after the first layout, when the content height is known, and
+             * then removes itself so later layouts do not jump back.
+             *
+             * @param view      the scroll view
+             * @param left      new left edge, in px (unused)
+             * @param top       new top edge, in px (unused)
+             * @param right     new right edge, in px (unused)
+             * @param bottom    new bottom edge, in px (unused)
+             * @param oldLeft   previous left edge, in px (unused)
+             * @param oldTop    previous top edge, in px (unused)
+             * @param oldRight  previous right edge, in px (unused)
+             * @param oldBottom previous bottom edge, in px (unused)
+             */
             @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
                                                  int oldLeft, int oldTop, int oldRight, int oldBottom) {
                 field.removeOnLayoutChangeListener(this);
@@ -1399,26 +1990,58 @@ public final class AndroidNativeBridge implements NativeBridge {
      * Quem corta o conteúdo rolado de um ScrollView é o pai; como os layouts
      * não cortam os filhos (para não cortar sombras), a rolagem passaria por
      * cima dos vizinhos. O recorte pelo contorno vale independentemente do pai.
+     *
+     * @param scroll scrolling view that must clip its own content
      */
     private static void clipToOwnBounds(View scroll) {
         scroll.setOutlineProvider(android.view.ViewOutlineProvider.BOUNDS);
         scroll.setClipToOutline(true);
     }
 
+    /**
+     * Paints a solid or dashed border; widths and dash lengths are in dp.
+     *
+     * @param drawable shape that receives the stroke
+     * @param width    border width in dp
+     * @param color    ARGB border color
+     * @param props    props that say whether the border is dashed and give dash and gap lengths
+     */
+    private void stroke(GradientDrawable drawable, int width, int color, megalodonte.props.DashedBorder<?> props) {
+        if (props.isBorderDashed())
+            drawable.setStroke(dp(width), color, dp(props.getBorderDash()), dp(props.getBorderGap()));
+        else drawable.setStroke(dp(width), color);
+    }
+
+    /**
+     * Paints the background of a Rectangle, Square or Circle: an oval or a rounded rectangle
+     * (radius in dp), filled with the gradient or the color (theme {@code hover} when none), and a
+     * border when a width, a color or a dashed style is set (at least 1px wide by default, theme
+     * {@code border} color).
+     *
+     * @param view  shape view
+     * @param props shape props to apply
+     * @param oval  {@code true} for a Circle
+     * @param theme theme that provides the fallbacks
+     */
     private void styleShape(View view, ShapeProps props, boolean oval, ThemeInterface theme) {
         GradientDrawable shape = new GradientDrawable();
         if (oval) shape.setShape(GradientDrawable.OVAL);
         else shape.setCornerRadius(dp(props.getBorderRadius()));
         if (props.hasBgGradient()) paintGradient(shape, props.getBgGradient());
         else shape.setColor(color(props.getBgColor() == null ? theme.colors().hover() : props.getBgColor()));
-        if (props.getBorderWidth() > 0 || props.getBorderColor() != null) {
+        if (props.getBorderWidth() > 0 || props.getBorderColor() != null || props.isBorderDashed()) {
             int width = props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width());
-            shape.setStroke(dp(width), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+            stroke(shape, width, color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()), props);
         }
         view.setBackground(shape);
     }
-    /** Paints a shared LinearGradient into a native GradientDrawable. */
+    /**
+     * Paints a shared LinearGradient into a native GradientDrawable.
+     *
+     * @param drawable shape that receives the gradient
+     * @param gradient color stops (evenly spaced) and angle
+     */
     private void paintGradient(GradientDrawable drawable, megalodonte.common_platform.LinearGradient gradient) {
         List<String> stops = gradient.colors();
         int[] colors = new int[stops.size()];
@@ -1426,6 +2049,15 @@ public final class AndroidNativeBridge implements NativeBridge {
         drawable.setOrientation(gradientOrientation(gradient.angle()));
         drawable.setColors(colors);
     }
+    /**
+     * Maps a gradient angle to a native orientation. Angles follow the math convention,
+     * counterclockwise from left-to-right: 0 is left to right, 90 bottom to top, 180 right to left,
+     * 270 top to bottom (unlike CSS, where 0deg points up). Only multiples of 45 are supported;
+     * any other angle falls back to left to right.
+     *
+     * @param angle angle in degrees
+     * @return the matching GradientDrawable orientation
+     */
     private static GradientDrawable.Orientation gradientOrientation(int angle) {
         return switch (angle) {
             case 45 -> GradientDrawable.Orientation.BL_TR;
@@ -1439,6 +2071,15 @@ public final class AndroidNativeBridge implements NativeBridge {
         };
     }
 
+    /**
+     * Styles a Card surface: gradient or background (theme {@code surface} when none), corner
+     * radii, border, elevation (dp, drawn as the native shadow) and padding. Sides without padding
+     * use the theme {@code padding().xs()} value, applied as px without dp conversion.
+     *
+     * @param surface FrameLayout of the card
+     * @param props   card props to apply
+     * @param theme   theme that provides the fallbacks
+     */
     private void styleCard(View surface, CardProps props, ThemeInterface theme) {
         GradientDrawable background = new GradientDrawable();
         if (props.hasBgGradient()) {
@@ -1450,17 +2091,19 @@ public final class AndroidNativeBridge implements NativeBridge {
         if (props.hasCornerRadii()) {
             int[] corners = props.getCornerRadii();
             float[] radii = new float[8];
+            // GradientDrawable wants 8 values, an (x, y) radius pair per corner, in the order top-left,
+            // top-right, bottom-right, bottom-left; each corner here is circular, so x == y.
             for (int i = 0; i < 4; i++) radii[i * 2] = radii[i * 2 + 1] = dp(corners[i]);
             background.setCornerRadii(radii);
         } else {
             background.setCornerRadius(dp(props.getBorderRadius() > 0
                 ? props.getBorderRadius() : theme.border().radiusMd()));
         }
-        // borderColor sozinho também liga a borda, com a espessura do tema.
-        if (props.getBorderWidth() > 0 || props.getBorderColor() != null) {
+        // borderColor ou borderDashed sozinhos também ligam a borda, com a espessura do tema.
+        if (props.getBorderWidth() > 0 || props.getBorderColor() != null || props.isBorderDashed()) {
             int width = props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width());
-            background.setStroke(dp(width), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+            stroke(background, width, color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()), props);
         }
         surface.setBackground(background);
         surface.setElevation(dp(props.getElevation()));
@@ -1472,19 +2115,37 @@ public final class AndroidNativeBridge implements NativeBridge {
             padding[2] < 0 ? fallback : dp(padding[2]));
     }
 
+    /**
+     * Styles a Canva surface: background (theme {@code background} when none), corner radius
+     * (theme {@code radiusMd} when none), padding and a border only when a width or a dashed
+     * style is set; unlike Card, a border color alone does not enable it.
+     *
+     * @param surface canvas view
+     * @param props   canvas props to apply
+     * @param theme   theme that provides the fallbacks
+     */
     private void styleCanva(View surface, CanvaProps props, ThemeInterface theme) {
         GradientDrawable background = new GradientDrawable();
         background.setColor(color(props.getBgColor() == null
             ? theme.colors().background() : props.getBgColor()));
         background.setCornerRadius(dp(props.getBorderRadius() > 0
             ? props.getBorderRadius() : theme.border().radiusMd()));
-        if (props.getBorderWidth() > 0)
-            background.setStroke(dp(props.getBorderWidth()), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+        if (props.getBorderWidth() > 0 || props.isBorderDashed())
+            stroke(background, props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width()),
+                color(props.getBorderColor() == null ? theme.colors().border() : props.getBorderColor()), props);
         surface.setBackground(background);
         applyLayoutPadding(surface, props);
     }
 
+    /**
+     * Styles a FlowRow: background (theme {@code background} when none, so unlike Column/Row it is
+     * never transparent), padding and click action. LayoutParams are only created when the view
+     * has none yet: fill or fixed width, and the height prop as a dimension.
+     *
+     * @param surface flow layout
+     * @param props   flow props to apply
+     * @param theme   theme that provides the fallbacks
+     */
     private void styleFlowRow(View surface, FlowRowProps props, ThemeInterface theme) {
         surface.setBackgroundColor(color(props.getBgColor() == null
             ? theme.colors().background() : props.getBgColor()));
@@ -1496,6 +2157,15 @@ public final class AndroidNativeBridge implements NativeBridge {
         surface.setLayoutParams(params);
     }
 
+    /**
+     * Creates a SimpleTable as a {@code BoundedTableScroll} (vertical, bounded size) containing a
+     * HorizontalScrollView with a vertical LinearLayout of rows (header first). When the table has
+     * a data state, every change rebuilds the rows on the main thread.
+     *
+     * @param table   table component with columns, data and props
+     * @param cleanup list that receives the data subscription
+     * @return the outer scroll view
+     */
     private View createSimpleTable(SimpleTable<?> table, List<Runnable> cleanup) {
         BoundedTableScroll vertical = new BoundedTableScroll(host.getContext(), table.props());
         vertical.setFillViewport(true);
@@ -1518,6 +2188,14 @@ public final class AndroidNativeBridge implements NativeBridge {
         return vertical;
     }
 
+    /**
+     * Rebuilds all rows of a table: a 1dp divider in the separator color (theme {@code border} when
+     * none) between rows, then the header and one row per visible item.
+     *
+     * @param table table component
+     * @param rows  vertical layout that holds the rows
+     * @param theme theme that provides the fallback colors
+     */
     private void populateSimpleTable(SimpleTable<?> table, LinearLayout rows, ThemeInterface theme) {
         rows.removeAllViews();
         rows.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
@@ -1531,6 +2209,21 @@ public final class AndroidNativeBridge implements NativeBridge {
         for (int i = 0; i < items.size(); i++) rows.addView(simpleTableRow(table, items.get(i), i, false, theme));
     }
 
+    /**
+     * Creates one table row. Background: header color, selection color when the item is the
+     * selected one (by identity), or the even/odd colors when the table is striped. Each cell has
+     * the column width in dp (140dp when not set) and 12/8dp padding; header cells are bold.
+     * Item rows get a ripple in the hover color; a click selects the item, dispatches the
+     * selection and rebuilds the rows, and a second click within 350 ms also dispatches a double
+     * click. A row focused by keyboard or D-pad shows the focus color; losing focus rebuilds the rows.
+     *
+     * @param table  table component
+     * @param item   row item, or {@code null} for the header
+     * @param index  item position, used for striping; -1 for the header
+     * @param header {@code true} for the header row
+     * @param theme  theme that provides the fallback colors
+     * @return the row view
+     */
     private View simpleTableRow(SimpleTable<?> table, Object item, int index, boolean header, ThemeInterface theme) {
         LinearLayout row = new LinearLayout(host.getContext());
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1566,6 +2259,7 @@ public final class AndroidNativeBridge implements NativeBridge {
         if (!header) {
             int ripple = color(valueOr(table.props().getRowHoverColor(), theme.colors().hover()));
             row.setForeground(new RippleDrawable(ColorStateList.valueOf(ripple), null, null));
+            // One-element array so the click lambda can update the timestamp of the previous click.
             long[] lastClick = {0L};
             row.setOnClickListener(ignored -> {
                 long now = android.os.SystemClock.uptimeMillis();
@@ -1588,33 +2282,84 @@ public final class AndroidNativeBridge implements NativeBridge {
         return row;
     }
 
+    /**
+     * Extracts a cell value with the column's extractor. Any runtime error from the extractor
+     * (including a ClassCastException from the unchecked cast) yields an empty cell instead of
+     * aborting the rendering of the whole table.
+     *
+     * @param column column that owns the extractor
+     * @param item   row item
+     * @return the cell value, possibly {@code null}, or an empty string on error
+     */
     private Object tableValue(SimpleTable.Column<?> column, Object item) {
         try { return ((java.util.function.Function<Object, Object>) column.valueExtractor()).apply(item); }
         catch (RuntimeException error) { return ""; }
     }
 
+    /**
+     * Forwards a row selection to the table's listeners. The cast is safe because the item comes
+     * from the table's own {@code visibleItems()}.
+     *
+     * @param table table whose listeners are notified
+     * @param item  selected item
+     */
     @SuppressWarnings("unchecked")
     private void dispatchTableSelect(SimpleTable<?> table, Object item) {
         ((SimpleTable<Object>) table).dispatchSelect(item);
     }
 
+    /**
+     * Forwards a row double click to the table's listeners. The cast is safe because the item comes
+     * from the table's own {@code visibleItems()}.
+     *
+     * @param table table whose listeners are notified
+     * @param item  double-clicked item
+     */
     @SuppressWarnings("unchecked")
     private void dispatchTableDoubleClick(SimpleTable<?> table, Object item) {
         ((SimpleTable<Object>) table).dispatchDoubleClick(item);
     }
 
+    /**
+     * Paints the table frame: background (theme {@code background} when none), corner radius
+     * (theme {@code radiusMd} when none) and a border only when a width or a dashed style is set.
+     *
+     * @param table outer view of the table
+     * @param props table props to apply
+     * @param theme theme that provides the fallbacks
+     */
     private void styleSimpleTable(View table, SimpleTableProps props, ThemeInterface theme) {
         GradientDrawable background = new GradientDrawable();
         background.setColor(color(valueOr(props.getBgColor(), theme.colors().background())));
         background.setCornerRadius(dp(props.getBorderRadius() > 0
             ? props.getBorderRadius() : theme.border().radiusMd()));
-        if (props.getBorderWidth() > 0)
-            background.setStroke(dp(props.getBorderWidth()), color(valueOr(props.getBorderColor(), theme.colors().border())));
+        if (props.getBorderWidth() > 0 || props.isBorderDashed())
+            stroke(background, props.getBorderWidth() > 0 ? props.getBorderWidth() : Math.max(1, theme.border().width()),
+                color(valueOr(props.getBorderColor(), theme.colors().border())), props);
         table.setBackground(background);
     }
 
+    /**
+     * @param value    optional prop value
+     * @param fallback value used when {@code value} is {@code null}
+     * @return {@code value}, or {@code fallback} when it is {@code null}
+     */
     private String valueOr(String value, String fallback) { return value == null ? fallback : value; }
 
+    /**
+     * Applies InputProps to an input. On the EditText: font size, text color (props or tone),
+     * placeholder color, font family and weight, maximum width, minimum and maximum height (dp) and
+     * padding. With a Material wrapper ({@code layout} not {@code null}): label color from the tone,
+     * box stroke color (props or theme {@code primary}), optional box background, stroke width
+     * (focused and unfocused alike) and corner radius. Without a wrapper (variant {@code PLAIN}) a
+     * GradientDrawable background is built when any background or border prop is set, with theme
+     * fallbacks. Dashed borders are only supported in the plain variant.
+     *
+     * @param field  native text field
+     * @param layout Material wrapper, or {@code null} for the plain variant
+     * @param props  input props to apply
+     * @param theme  theme that provides the fallbacks
+     */
     private void styleInput(EditText field,
                             com.google.android.material.textfield.TextInputLayout layout,
                             InputProps props, ThemeInterface theme) {
@@ -1658,18 +2403,30 @@ public final class AndroidNativeBridge implements NativeBridge {
                 layout.setBoxCornerRadii(radius, radius, radius, radius);
             }
         } else if (props.getBgColor() != null || props.getBorderColor() != null
-                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0) {
+                || props.getBorderWidth() > 0 || props.getBorderRadius() > 0 || props.isBorderDashed()) {
             GradientDrawable shape = new GradientDrawable();
             shape.setColor(color(props.getBgColor() == null ? theme.colors().surface() : props.getBgColor()));
             shape.setCornerRadius(dp(props.getBorderRadius() > 0
                 ? props.getBorderRadius() : theme.border().radiusMd()));
             int borderWidth = props.getBorderWidth() > 0 ? props.getBorderWidth() : theme.border().width();
-            shape.setStroke(dp(borderWidth), color(props.getBorderColor() == null
-                ? theme.colors().border() : props.getBorderColor()));
+            stroke(shape, borderWidth, color(props.getBorderColor() == null
+                ? theme.colors().border() : props.getBorderColor()), props);
             field.setBackground(shape);
         }
     }
 
+    /**
+     * Paints the background of a Column or Row. Precedence for ContainerProps: background image
+     * (a classpath resource read relative to the props class, decoded once and kept across theme
+     * changes), gradient, theme {@code background}, theme {@code surface}. Then, for any layout: the
+     * explicit {@code bgColor}, or no background at all.
+     *
+     * @param view   native layout
+     * @param layout component whose props are applied
+     * @param theme  theme that provides the token colors
+     * @throws IllegalStateException when the image resource exists but cannot be read; a missing
+     *                               or undecodable resource falls through to the other options
+     */
     private void styleLayoutBackground(View view, LinearComponent layout, ThemeInterface theme) {
         if (layout.props() instanceof ContainerProps container) {
             if (container.getBgImage() != null) {
@@ -1708,6 +2465,13 @@ public final class AndroidNativeBridge implements NativeBridge {
         else view.setBackgroundColor(color(layout.props().getBgColor()));
     }
 
+    /**
+     * Maps the Input's keyboard action to the IME constant. {@code DEFAULT} means Done for
+     * single-line fields and "no Enter action" for multiline fields, where Enter inserts a new line.
+     *
+     * @param input input component
+     * @return an {@code EditorInfo} IME action or flag
+     */
     private int imeAction(Input input) {
         return switch (input.props.getImeAction()) {
             case DONE -> EditorInfo.IME_ACTION_DONE;
@@ -1720,6 +2484,14 @@ public final class AndroidNativeBridge implements NativeBridge {
         };
     }
 
+    /**
+     * Runs the native default of a keyboard action, when the runtime asks for it: Next and Previous
+     * move the focus to the neighbouring focusable view, Done hides the soft keyboard. Go, Search
+     * and Send have no native default; the application handles them.
+     *
+     * @param field  field where the action happened
+     * @param action IME action constant
+     */
     private void performDefaultImeAction(EditText field, int action) {
         if (action == EditorInfo.IME_ACTION_NEXT || action == EditorInfo.IME_ACTION_PREVIOUS) {
             int direction = action == EditorInfo.IME_ACTION_NEXT ? View.FOCUS_FORWARD : View.FOCUS_BACKWARD;
@@ -1731,14 +2503,26 @@ public final class AndroidNativeBridge implements NativeBridge {
         }
     }
 
+    /**
+     * Styles a native Button from ButtonProps resolved against the theme: gradient or background
+     * color, corner radius, border (at least 1px when dashed), text color, size, family and weight.
+     * The background is a RippleDrawable in the text color at alpha {@code 0x33} (20%). The native
+     * all-caps, elevation animator and minimum sizes are removed so the padding alone decides the
+     * size, as on the desktop. The horizontal padding is remembered for {@link #centerButtonIcon},
+     * and the {@code DISABLED} variant disables the button.
+     *
+     * @param b     native button
+     * @param p     button props
+     * @param theme theme that resolves the props
+     */
     private void styleButton(android.widget.Button b, ButtonProps p, ThemeInterface theme) {
         GradientDrawable shape = new GradientDrawable();
         megalodonte.common_platform.LinearGradient gradient = p.resolveBackgroundGradient();
         if (gradient != null) paintGradient(shape, gradient);
         else shape.setColor(color(p.resolveBackgroundColor(theme)));
         shape.setCornerRadius(dp(p.resolveBorderRadius(theme)));
-        int borderWidth = p.resolveBorderWidth(theme);
-        if (borderWidth > 0) shape.setStroke(dp(borderWidth), color(p.resolveBorderColor(theme)));
+        int borderWidth = p.isBorderDashed() ? Math.max(1, p.resolveBorderWidth(theme)) : p.resolveBorderWidth(theme);
+        if (borderWidth > 0) stroke(shape, borderWidth, color(p.resolveBorderColor(theme)), p);
 
         int text = color(p.resolveTextColor(theme));
         int ripple = (text & 0x00FFFFFF) | 0x33000000; // feedback de toque, no lugar da animação de opacity do JavaFX
@@ -1769,6 +2553,32 @@ public final class AndroidNativeBridge implements NativeBridge {
         b.setEnabled(p.getVariant() != ButtonVariant.DISABLED);
     }
 
+    /**
+     * Places the Input icon before the text, 12dp away, tinted by the theme unless it has its own tint.
+     *
+     * @param field native text field
+     * @param input Input component with the optional icon; nothing happens without one
+     * @param theme theme whose {@code textSecondary} color is the default tint
+     */
+    private void styleInputIcon(EditText field, Input input, ThemeInterface theme) {
+        ResourceIcon icon = input.icon();
+        if (icon == null) return;
+        Drawable drawable = resolveDrawable(icon.resource());
+        drawable.setBounds(0, 0, dp(icon.size()), dp(icon.size()));
+        drawable.setTint(color(icon.tint() == null ? theme.colors().textSecondary() : icon.tint()));
+        field.setCompoundDrawablesRelative(drawable, null, null, null);
+        field.setCompoundDrawablePadding(dp(12));
+    }
+
+    /**
+     * Shows the button's ResourceIcon at the start, or at the end with {@code iconOnRight}, sized
+     * in dp, tinted with its own tint or the current text color, 8dp away from the text. A layout
+     * listener is added once per button to keep icon and text centered together; without an icon
+     * the compound drawables are cleared.
+     *
+     * @param view   native button
+     * @param button Button component with the icon
+     */
     private void styleButtonIcon(android.widget.Button view, Button button) {
         ResourceIcon icon = button.icon();
         if (icon == null) {
@@ -1785,13 +2595,31 @@ public final class AndroidNativeBridge implements NativeBridge {
         centerButtonIcon(view, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
+    /**
+     * Smallest horizontal padding (px) requested by each button's props; {@link #centerButtonIcon}
+     * never goes below it. Weak keys, so entries disappear with the views.
+     */
     private final Map<View, Integer> buttonSidePadding = new WeakHashMap<>();
+    /** Buttons that already have the centering layout listener, so restyles do not add it twice. */
     private final Set<View> iconCenteredButtons = Collections.newSetFromMap(new WeakHashMap<>());
 
     /**
      * O Button nativo põe o drawable na borda; num botão largo (fillWidth) o
      * ícone ficaria longe do texto. Ajusta o padding lateral para manter texto
      * e ícone juntos e centralizados, como no JavaFX.
+     * <p>Example: a 300px button with 100px of text, a 36px icon and a 16px gap has 152px of
+     * content, so each side gets (300 - 152) / 2 = 74px, never less than the props padding.
+     * The padding change is posted because it cannot be applied during the layout pass.</p>
+     *
+     * @param v  button whose layout changed
+     * @param l  new left edge (unused; listener signature)
+     * @param t  new top edge (unused)
+     * @param r  new right edge (unused)
+     * @param b  new bottom edge (unused)
+     * @param ol old left edge (unused)
+     * @param ot old top edge (unused)
+     * @param or old right edge (unused)
+     * @param ob old bottom edge (unused)
      */
     private void centerButtonIcon(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
         if (!(v instanceof android.widget.Button button) || button.getWidth() == 0) return;
@@ -1813,7 +2641,8 @@ public final class AndroidNativeBridge implements NativeBridge {
      * name whose stem matches a drawable resource.</p>
      *
      * @param image target Android view
-     * @param source image source path or resource name
+     * @param source image source path or resource name; blank clears the image
+     * @throws IllegalArgumentException when no file, asset or drawable matches the source
      */
     private static void setImageSource(ImageView image, String source) {
         if (source == null || source.isBlank()) { image.setImageDrawable(null); return; }
@@ -1850,6 +2679,15 @@ public final class AndroidNativeBridge implements NativeBridge {
         throw new IllegalArgumentException("Image not found: " + source);
     }
 
+    /**
+     * Loads the drawable of a ResourceIcon: {@code android:drawable/name} from the platform
+     * resources, {@code drawable/name} or a bare {@code name} from the app package. Returns a
+     * {@code mutate()}d copy, so tinting one icon does not tint other users of the same resource.
+     *
+     * @param resource resource reference
+     * @return a drawable that can be tinted independently
+     * @throws IllegalArgumentException when the resource does not exist
+     */
     private Drawable resolveDrawable(String resource) {
         String value = resource == null ? "" : resource.trim();
         String packageName = host.getContext().getPackageName();

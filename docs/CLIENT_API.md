@@ -48,6 +48,27 @@ O `Text` recebe o estado observável como no desktop. O framework assina o estad
 gera os IDs e envia as atualizações à view nativa. A aplicação só descreve a tela
 e altera seu estado no callback.
 
+## Borda tracejada
+
+As props com borda implementam `DashedBorder`: `CardProps`, `ButtonProps`,
+`InputProps`, `SelectProps`, `DatePickerProps`, `ShapeProps` (`Square`, `Circle`,
+`Rectangle`), `SimpleTableProps` e `CanvaProps`. `borderDashed()` desenha traços
+de 4dp separados por 4dp; `borderDashed(dash, gap)` recebe os comprimentos em dp.
+Como `borderColor`, ele liga a borda sozinho, com a espessura do tema quando
+`borderWidth` não foi definido.
+
+```java
+new Card(conteudo, new CardProps().elevation(0).borderRadius(18)
+        .borderColor(theme.colors().textSecondary()).borderDashed(3, 3));
+
+new Square(48, new ShapeProps().borderColor("#94a3b8").borderDashed());
+```
+
+Limitação: no `Input` com variante `filled()` ou `outlined()` a borda é a caixa do
+Material (`TextInputLayout`), que não tem tracejado; lá `borderDashed` é ignorado.
+Por enquanto só o Android tem o recurso; o desktop e o contrato do
+`megalodonte-core` ainda não.
+
 ## Inputs Material e ações do teclado
 
 O mesmo `Input` cobre a apresentação simples, preenchida e contornada. Não é
@@ -71,6 +92,15 @@ new Input(username, new InputProps()
         validateUsername();
         performDefaultAction.run();
     });
+```
+
+`icon(ResourceIcon)` mostra um ícone nativo antes do texto e do placeholder, a
+12dp de distância. Sem `tint`, o ícone usa a cor secundária de texto do tema e
+acompanha a troca de tema:
+
+```java
+new Input(busca, new InputProps().placeHolder("Buscar").paddingAll(12).borderRadius(10))
+    .icon(new ResourceIcon("ic_search", "Buscar", 20));
 ```
 
 As opções são `DEFAULT`, `DONE`, `NEXT`, `PREVIOUS`, `GO`, `SEARCH` e `SEND`.
@@ -291,7 +321,7 @@ ordem em inglês.
 | `Ref<T>` / `Component.ref(Ref<T>)` | Holder do componente declarativo; `ref` atribui durante a composição, antes da montagem |
 | `UI.runOnUi` | `Handler` do looper principal; executa na hora se já estiver na main thread |
 | `Column` / `Row` | children/c_child, items estático e items reativo (`ReadableState<List<T>>`) |
-| `Input` / `InputProps` | simples, filled e outlined; label/placeholder; ações IME; cor, borda, padding, tamanho e texto reativo |
+| `Input` / `InputProps` | simples, filled e outlined; label/placeholder; ícone inicial (`icon(ResourceIcon)`); ações IME; cor, borda, padding, tamanho e texto reativo |
 | `Switch` | Mesmo FQN/construtor desktop; `State<Boolean>`, descrição acessível e binding bidirecional Material |
 | `Select` / `SelectProps` | Seleção por `State<String>`; `searchable()`, `fillWidth()`, limites de tamanho e aparência nativa |
 | `Stack` / `CircleIndicator` | Camadas nativas com âncoras de canto; círculo decorativo em dp para indicar estado |

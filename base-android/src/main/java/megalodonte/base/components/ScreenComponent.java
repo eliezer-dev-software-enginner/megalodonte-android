@@ -2,6 +2,18 @@ package megalodonte.base.components;
 
 import java.util.Map;
 
+/**
+ * A screen of an Android Megalodonte app: builds its component tree in
+ * {@link #render()} and receives lifecycle callbacks from the context or the
+ * router.
+ * <p>
+ * Lifecycle order: {@link #restoreState(Map)} (first screen only),
+ * {@link #render()}, {@link #onMount()}; with the router, navigating away keeps
+ * the instance ({@link #onHide()}) and coming back renders it again and calls
+ * {@link #onShow()}; {@link #onDestroy()} ends it. All callbacks run on the
+ * Android UI thread.
+ * </p>
+ */
 public interface ScreenComponent extends megalodonte.contracts.ScreenComponentContract<Component> {
 
     /**
@@ -9,6 +21,9 @@ public interface ScreenComponent extends megalodonte.contracts.ScreenComponentCo
      * per mount, before {@link #onMount()} and before subscribing to the states
      * used by the tree. Keep domain side effects out of this method; change
      * state from callbacks or from {@link #onMount()}.
+     * <p>It is called again, on the same instance, when the screen comes back
+     * from the router's back stack and on {@code Context.refreshView()}; it
+     * must return new component instances every time.</p>
      *
      * @return the root component of the tree
      */
@@ -24,10 +39,16 @@ public interface ScreenComponent extends megalodonte.contracts.ScreenComponentCo
      * example, a {@code ListState} populated in {@code onMount()} updates a
      * reactive {@code Column.items(...)} without a new render.
      * </p>
+     * <p>With the router it runs only the first time the instance is shown;
+     * a return from the back stack calls {@link #onShow()} instead.</p>
      */
     default void onMount() { }
 
-    /** Called when the screen is replaced or the host is destroyed. */
+    /** Called when the screen is replaced or the host is destroyed.
+     * <p>Release resources here (timers, listeners on long-lived objects). It
+     * is also called when the Activity is recreated, e.g. on rotation; values
+     * to keep across that belong in {@link #saveState()}.</p>
+     */
     default void onDestroy() { }
 
     /**
@@ -47,6 +68,11 @@ public interface ScreenComponent extends megalodonte.contracts.ScreenComponentCo
     /**
      * Returns the values that Android should retain when recreating this screen.
      * Keys and values must be non-null because the host stores them in a Bundle.
+     * <p>Only the visible screen is asked; screens kept on the router's back
+     * stack are not saved, and the stack itself is not restored.</p>
+     *
+     * @return values to hand to {@link #restoreState(Map)} after recreation;
+     *         empty by default
      */
     default Map<String, String> saveState() { return Map.of(); }
 

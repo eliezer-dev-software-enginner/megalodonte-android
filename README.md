@@ -173,7 +173,7 @@ props and behavior, is in the [client API guide](docs/CLIENT_API.md#escopo-supor
 
 | Area | Components |
 | --- | --- |
-| Layout | `Container`, `Column`, `Row` (static and reactive `items`), `Stack`, `Scroll`, `FlowRow`, `GridFlow`, `Canva`, `Card`, `SpacerVertical`, `SpacerHorizontal` |
+| Layout | `Container`, `Column`, `Row` (static and reactive `items`, `whenEmpty`), `Stack`, `Scroll`, `FlowRow`, `GridFlow`, `Canva`, `Card`, `SpacerVertical`, `SpacerHorizontal` |
 | Text and media | `Text` (`TextProps.center()` for centered paragraphs), `Image` (asset, drawable or file; fixed or `State<String>` source), `ResourceIcon` |
 | Actions | `Button` (`.icon(...)`, `ButtonProps.iconOnRight()`), `Clickable`, `Swipeable`, `MenuBar` / `Menu` / `MenuItem` |
 | Inputs | `Input`, `PasswordInput`, `TextAreaInput`, `Select`, `Checkbox`, `Switch`, `DatePicker` |
@@ -224,6 +224,91 @@ Component slider(List<Slide> slides) {
     );
 }
 ```
+
+### Reactive lists and empty states
+
+`Column.items(state, factory)` and `Row.items(state, factory)` render a
+`ListState` (or any `ReadableState<List<T>>`) and rebuild its views when the
+list changes. Chain `whenEmpty(factory)` to show a placeholder while that list
+is empty: it takes the place of the items and leaves when the first item
+arrives.
+
+```java
+private final ListState<DocumentoEntrada> documentos = ListState.ofEmpty();
+
+new Column(new ColumnProps().fillWidth().spacingOf(16))
+    .items(documentos, doc -> itemCard(theme, doc))
+    .whenEmpty(() -> Components.cardNoDataFounded(theme));
+```
+
+The factory runs each time the list becomes empty, so it must return a new
+component. `whenEmpty` applies to the last `items(state, ...)` declared before
+it, and throws `IllegalStateException` when there is none.
+
+These lists are not virtualized: every item gets its native view, and every
+change rebuilds the whole list. That suits lists of a few dozen items; there is
+no `LazyColumn` yet.
+
+## Suggestion: Lombok for screen constructors
+
+Screens usually keep the `ScreenContextInterface` they receive (and sometimes
+route arguments), which means one field plus a hand-written constructor per
+screen. The framework does not require Lombok, but the author suggests it to
+remove this boilerplate; `confere-dgb` uses it this way.
+
+Add it only for compilation, so nothing is packaged in the APK:
+
+```kotlin
+dependencies {
+    compileOnly("org.projectlombok:lombok:1.18.48")
+    annotationProcessor("org.projectlombok:lombok:1.18.48")
+}
+```
+
+Instead of:
+
+```java
+public final class ConferenciaScreen implements ScreenComponent {
+    private final ScreenContextInterface ctx;
+    public ConferenciaScreen(ScreenContextInterface ctx) { this.ctx = ctx; }
+```
+
+write:
+
+```java
+@RequiredArgsConstructor
+public final class ConferenciaScreen implements ScreenComponent {
+    private final ScreenContextInterface ctx;
+```
+
+`@RequiredArgsConstructor` only takes the `final` fields that have **no value in
+their declaration**. Screen state initialized where it is declared stays out of
+the constructor:
+
+```java
+@RequiredArgsConstructor
+public final class OperacaoScreen implements ScreenComponent {
+    private final ScreenContextInterface ctx;           // constructor parameter
+    private final HomeScreen.Operacao operacao;         // constructor parameter
+    private final State<Integer> scrollY = State.of(0); // internal state, not a parameter
+
+    // generated: OperacaoScreen(ScreenContextInterface ctx, HomeScreen.Operacao operacao)
+}
+```
+
+Suggested rule:
+
+- Use `@RequiredArgsConstructor` when the screen only keeps what it receives;
+  give every internal `final` field (`State`, timers, helpers) its value in the
+  declaration.
+- Write the constructor by hand when a `final` field must be computed from a
+  parameter. The annotation has no constructor body, and a declaration such as
+  `private final X x = new X(ctx);` does not compile because `ctx` is not yet
+  assigned.
+- Parameters follow field order. Reordering fields changes the signature; with
+  two parameters of the same type (two `String`s, for example) callers still
+  compile with the values swapped, so keep those fields in a stable order or
+  write the constructor by hand.
 
 ## Modules
 

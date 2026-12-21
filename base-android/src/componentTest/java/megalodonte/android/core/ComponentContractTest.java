@@ -100,6 +100,17 @@ public final class ComponentContractTest {
         require(buttonProps.getBgColorState() == buttonBackground,
                 "Button background must retain the reactive state");
         require(buttonProps.isIconOnRight(), "Button must retain right-side icon placement");
+        State<String> buttonBorder = State.of("#0B4B91");
+        ButtonProps borderProps = new ButtonProps().borderColor("#CBD5E1").borderColor(buttonBorder);
+        require(borderProps.getBorderColorState() == buttonBorder, "Button border must retain the reactive state");
+        require("#0B4B91".equals(borderProps.resolveBorderColor(megalodonte.base.theme.ThemeManager.theme())),
+                "A bound border color must win over the fixed one");
+        buttonBorder.set("#E2E8F0");
+        require("#E2E8F0".equals(borderProps.resolveBorderColor(megalodonte.base.theme.ThemeManager.theme())),
+                "The border color must follow the state");
+        buttonBorder.set(null);
+        require("#CBD5E1".equals(borderProps.resolveBorderColor(megalodonte.base.theme.ThemeManager.theme())),
+                "A null bound border must fall back to the fixed color");
         State<Integer> buttonSize = State.of(16);
         State<String> buttonColor = State.of("#ABCDEF");
         require(buttonProps.fontSize(buttonSize).textColor(buttonColor).bold().fontFamily("sans-serif")
@@ -193,6 +204,21 @@ public final class ComponentContractTest {
         require(new megalodonte.props.CardProps().getElevation() == 4
                         && new megalodonte.props.CardProps().elevation(0).getElevation() == 0,
                 "Card elevation defaults to 4 and accepts a flat card");
+        java.util.List<java.util.function.Supplier<megalodonte.props.DashedBorder<?>>> bordered = java.util.List.of(
+                megalodonte.props.CardProps::new, megalodonte.props.ButtonProps::new, megalodonte.props.InputProps::new,
+                megalodonte.props.SelectProps::new, megalodonte.props.DatePickerProps::new, megalodonte.props.ShapeProps::new,
+                megalodonte.props.SimpleTableProps::new, megalodonte.props.CanvaProps::new);
+        for (var create : bordered) {
+            megalodonte.props.DashedBorder<?> plain = create.get();
+            megalodonte.props.DashedBorder<?> dashed = create.get();
+            require(dashed.borderDashed(3, 2) == dashed && !plain.isBorderDashed() && dashed.isBorderDashed()
+                            && dashed.getBorderDash() == 3 && dashed.getBorderGap() == 2
+                            && create.get().borderDashed() instanceof megalodonte.props.DashedBorder<?> d && d.getBorderDash() == 4,
+                    plain.getClass().getSimpleName() + " must keep the dashed border lengths for the native renderer");
+            boolean rejected = false;
+            try { create.get().borderDashed(0, 2); } catch (IllegalArgumentException expected) { rejected = true; }
+            require(rejected, plain.getClass().getSimpleName() + " must reject a non-positive dash");
+        }
         megalodonte.props.CardProps gradientCard = new megalodonte.props.CardProps()
                 .bgGradient("#07529B", "#00345F").borderRadius(0, 0, 24, 24);
         require(gradientCard instanceof megalodonte.contracts.GradientBackgroundContract<?>
@@ -286,6 +312,12 @@ public final class ComponentContractTest {
         inputWithoutHandler.dispatchKeyboardAction(() -> defaultCalls[0]++);
         require(defaultCalls[0] == 2,
                 "Input must preserve the native IME behavior when no custom handler is installed");
+
+        ResourceIcon searchIcon = new ResourceIcon("android:drawable/ic_menu_search", "Search", 20);
+        Input searchInput = new Input("");
+        require(searchInput.icon() == null && searchInput.icon(searchIcon) == searchInput
+                        && searchInput.icon() == searchIcon,
+                "Input must start without an icon and keep the native icon set fluently");
 
         var enabled = megalodonte.base.state.State.of(false);
         Switch toggle = new Switch("Notifications", enabled);

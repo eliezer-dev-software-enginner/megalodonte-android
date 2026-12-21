@@ -11,11 +11,34 @@ import java.util.Map;
 import megalodonte.application.Context;
 import megalodonte.application.MegalodonteApp;
 
-/** Android host: the client only connects its usual Main entry point. */
+/**
+ * Android host: the client only connects its usual Main entry point.
+ * <p>Subclasses implement {@link #main()} exactly as in a desktop application; this Activity
+ * creates the root view, starts the Megalodonte runtime on the {@link AndroidNativeBridge},
+ * keeps the content inside the system bars, saves and restores the screen state across
+ * configuration changes and routes the system Back action to the application router.</p>
+ */
 public abstract class MegalodonteActivity extends Activity {
+    /** Key of the Bundle that holds the screen state saved by the runtime. */
     private static final String SCREEN_STATE = "megalodonte.screen";
+    /** Running application context; created in {@link #onCreate} and closed in {@link #onDestroy}. */
     private Context application;
+    /**
+     * Application entry point, run by {@code MegalodonteApp.launch} during {@link #onCreate}
+     * (so again on every recreation, such as after rotation). It must select the first screen
+     * with {@code context.useView}; otherwise the launch fails with an IllegalStateException.
+     */
     protected abstract void main();
+    /**
+     * Creates the host view and launches the application. The scale detector is fixed at 1.0
+     * because Android already scales dp and sp by the display density; a second scale would
+     * enlarge everything twice. The host is padded by the system bar and display cutout insets so
+     * content does not slide under them (the API 30+ insets API, or the deprecated per-side
+     * getters below it). Values saved by {@link #onSaveInstanceState} are passed back to the
+     * runtime so screens can restore their state.
+     *
+     * @param savedInstanceState state saved before the Activity was recreated, or {@code null}
+     */
     @Override public final void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         megalodonte.base.scale.ScaleProvider.setDetector(() -> 1.0);
@@ -48,6 +71,13 @@ public abstract class MegalodonteActivity extends Activity {
     // primeira tela o sistema aplique o comportamento padrão (sair).
     private android.window.OnBackInvokedCallback routerBack;
 
+    /**
+     * Registers the predictive-back callback (API 33+) while the router can go back and removes it
+     * otherwise, so on the first screen the system performs its default Back (leaving the app).
+     * Below API 33 nothing is registered and {@link #onBackPressed} handles Back.
+     *
+     * @param enabled whether the router currently has a previous screen
+     */
     private void setRouterBackEnabled(boolean enabled) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
         if (enabled && routerBack == null) {
@@ -60,16 +90,30 @@ public abstract class MegalodonteActivity extends Activity {
         }
     }
 
+    /**
+     * Legacy Back path (no predictive-back opt-in, or older Android): lets the router go back first
+     * and falls back to the system behavior when it cannot, or before the app is launched.
+     */
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
         if (application == null || !application.handleBack()) super.onBackPressed();
     }
+    /**
+     * Stores the runtime's screen state (string pairs) in a nested Bundle, so it survives rotation
+     * and process recreation.
+     *
+     * @param outState Bundle that Android persists for this Activity
+     */
     @Override protected final void onSaveInstanceState(Bundle outState) {
         Bundle screenState = new Bundle();
         application.saveState().forEach(screenState::putString);
         outState.putBundle(SCREEN_STATE, screenState);
         super.onSaveInstanceState(outState);
     }
+    /**
+     * Closes the application, telling the runtime whether the Activity is finishing for good
+     * ({@code true}) or only being recreated, for example after rotation ({@code false}).
+     */
     @Override protected final void onDestroy() {
         if (application != null) application.close(isFinishing());
         super.onDestroy();

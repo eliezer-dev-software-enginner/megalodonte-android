@@ -21,8 +21,10 @@ import java.util.Objects;
  */
 public final class UI {
 
+    /** Handler bound to the main looper; queues tasks posted from other threads. */
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
+    /** Static helper; not instantiable. */
     private UI() { }
 
     /**
