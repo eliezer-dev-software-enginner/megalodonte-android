@@ -339,8 +339,8 @@ The current published release is `0.0.1`:
 ```kotlin
 repositories { maven { url = uri("https://jitpack.io") } }
 dependencies {
-    implementation("com.github.eliezer-dev-software-enginner.megalodonte-android:megalodonte-base-android:0.0.1")
-    implementation("com.github.eliezer-dev-software-enginner.megalodonte-android:megalodonte-bridge-android:0.0.1")
+    implementation("com.github.eliezer-dev-software-enginner.megalodonte-android:megalodonte-base-android:0.0.2")
+    implementation("com.github.eliezer-dev-software-enginner.megalodonte-android:megalodonte-bridge-android:0.0.2")
 }
 ```
 
