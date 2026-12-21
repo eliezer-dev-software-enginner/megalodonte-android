@@ -41,8 +41,8 @@ import megalodonte.components.inputs.Input;
 import megalodonte.components.inputs.OnChangeResult;
 import megalodonte.components.layout_components.Column;
 import megalodonte.components.layout_components.Row;
-import megalodonte.v2.Show;
-import megalodonte.v2.ListState;
+import megalodonte.Show;
+import megalodonte.ListState;
 
 /** Native-widget tests without a test-framework dependency; run with adb am instrument. */
 public final class BridgeInstrumentedTest extends Instrumentation {

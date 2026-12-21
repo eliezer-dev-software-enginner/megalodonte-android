@@ -1,4 +1,4 @@
-package megalodonte.router.v5;
+package megalodonte.router;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -8,7 +8,7 @@ import megalodonte.application.Context;
 import megalodonte.base.components.ScreenComponent;
 import megalodonte.base.route.RouteTable;
 import megalodonte.base.route.RouterBase;
-import megalodonte.base.route.v2.ScreenContextInterface;
+import megalodonte.base.route.ScreenContextInterface;
 
 /**
  * Android router with the desktop API: routes in a {@link RouteTable}, screens

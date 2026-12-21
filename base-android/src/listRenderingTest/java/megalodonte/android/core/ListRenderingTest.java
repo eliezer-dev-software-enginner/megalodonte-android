@@ -17,7 +17,7 @@ import megalodonte.components.layout_components.Column;
 import megalodonte.components.layout_components.Container;
 import megalodonte.contracts.BackendContract;
 import megalodonte.contracts.Capability;
-import megalodonte.v2.ListState;
+import megalodonte.ListState;
 
 /** Reactive list rendering contract; runs without Android or a test framework. */
 public final class ListRenderingTest {

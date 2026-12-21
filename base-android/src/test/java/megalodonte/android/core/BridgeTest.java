@@ -181,6 +181,18 @@ public final class BridgeTest {
         controlRuntime.close();
         progress.set(99);
         require(Integer.valueOf(65).equals(controls.values.get(bar.bridgeId())), "Controls must detach on disposal");
+        // A checkbox whose own state change removes it from its list: the same State.set that
+        // unmounts the card still reaches the checkbox binding, which must not touch the old id.
+        megalodonte.ListState<String> selected = megalodonte.ListState.of(java.util.List.of("A"));
+        State<Boolean> selectedA = State.of(true);
+        selectedA.observe(value -> { if (!value) selected.remove("A"); });
+        megalodonte.components.Checkbox[] rendered = new megalodonte.components.Checkbox[1];
+        FakeBridge listBridge = new FakeBridge();
+        new BridgeRuntime(listBridge, new megalodonte.components.layout_components.Column()
+                .items(selected, item -> rendered[0] = new megalodonte.components.Checkbox(item, selectedA)));
+        listBridge.events.accept(new NativeBridge.Event(rendered[0].bridgeId(), "change", false));
+        require(selected.isEmpty() && Boolean.TRUE.equals(listBridge.values.get(rendered[0].bridgeId())),
+            "A component unmounted during a state change must not receive that change");
         FakeBridge routeBridge = new FakeBridge();
         try (Context ignored = MegalodonteApp.launch(routeBridge, Map.of(), () ->
                 MegalodonteApp.run(context -> {
@@ -206,7 +218,7 @@ public final class BridgeTest {
                             new megalodonte.base.route.Route("SYNC", ctx -> () -> new Text("Sync"),
                                     new megalodonte.base.route.RouteProps("Sincronizar"))
                     ), "HOME");
-                    var router = new megalodonte.router.v5.Router(table);
+                    var router = new megalodonte.router.Router(table);
                     context.useRouter(router).start();
                     require("Home".equals(((Text) v5Bridge.root).value()), "v5 router must mount the entrypoint");
                     router.navigate("DETAILS/42");
@@ -239,7 +251,7 @@ public final class BridgeTest {
                 MegalodonteApp.run(context -> {
                     java.util.function.Function<String, megalodonte.base.route.ScreenFactory> factory = name -> ctx -> {
                         LiveScreen live = new LiveScreen(name); created.add(live); return live; };
-                    var router = new megalodonte.router.v5.Router(new megalodonte.base.route.RouteTable(java.util.Set.of(
+                    var router = new megalodonte.router.Router(new megalodonte.base.route.RouteTable(java.util.Set.of(
                             new megalodonte.base.route.Route("HOME", factory.apply("Home")),
                             new megalodonte.base.route.Route("SYNC", factory.apply("Sync")),
                             new megalodonte.base.route.Route("SETTINGS", factory.apply("Settings"))), "HOME"));

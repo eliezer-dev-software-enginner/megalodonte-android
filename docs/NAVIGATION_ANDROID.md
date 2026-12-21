@@ -9,7 +9,7 @@ match the desktop ones, so route tables and screens read the same on both.
 import megalodonte.base.route.Route;
 import megalodonte.base.route.RouteProps;
 import megalodonte.base.route.RouteTable;
-import megalodonte.router.v5.Router;
+import megalodonte.router.Router;
 
 MegalodonteApp.run(context -> {
     var routes = Set.of(
@@ -20,7 +20,7 @@ MegalodonteApp.run(context -> {
 });
 ```
 
-A screen receives `megalodonte.base.route.v2.ScreenContextInterface`:
+A screen receives `megalodonte.base.route.ScreenContextInterface`:
 
 ```java
 public final class DetailsScreen implements ScreenComponent {

@@ -2,7 +2,7 @@ package megalodonte.base.route;
 
 import megalodonte.application.Context;
 
-/** Router bound to the Android {@link Context}; see {@code megalodonte.router.v5.Router}. */
+/** Router bound to the Android {@link Context}; see {@code megalodonte.router.Router}. */
 public interface RouterBase {
     /** Called by {@link Context#useRouter(RouterBase)}.
      * @param context context the router will show its screens in

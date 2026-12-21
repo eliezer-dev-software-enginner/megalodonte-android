@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.function.Supplier;
 import megalodonte.base.components.Component;
 import megalodonte.props.LayoutProps;
-import megalodonte.v2.ForEach;
+import megalodonte.ForEach;
 
 /**
  * Base of the layouts rendered as a native {@code LinearLayout}: {@link Row}

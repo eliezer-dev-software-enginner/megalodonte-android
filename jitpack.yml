@@ -1,6 +1,6 @@
 jdk:
   - openjdk17
 before_install:
-  - git clone --depth 1 --branch 0.0.1 https://github.com/eliezer-dev-software-enginner/megalodonte-reactivity.git ../libraries/megalodonte-reactivity-desktop
+  - git clone --depth 1 --branch 0.0.3 https://github.com/eliezer-dev-software-enginner/megalodonte-reactivity.git ../libraries/megalodonte-reactivity-desktop
 install:
   - ./gradlew :megalodonte-base-android:publishToMavenLocal :megalodonte-bridge-android:publishToMavenLocal -x test

@@ -14,8 +14,8 @@ import megalodonte.components.Switch;
 import megalodonte.components.ProgressBar;
 import megalodonte.components.ResourceIcon;
 import megalodonte.components.inputs.Input;
-import megalodonte.v2.ForEach;
-import megalodonte.v2.Show;
+import megalodonte.ForEach;
+import megalodonte.Show;
 
 /**
  * Internal mounted tree. Screen authors never send native commands themselves.
@@ -139,7 +139,10 @@ public final class BridgeRuntime implements AutoCloseable {
         if (closed || subscriptions.containsKey(id)) return;
         Subscription binding;
         if (component instanceof Text text) {
-            binding = text.state() == null ? null : text.state().observe(value -> setText(id, value));
+            // Skips a Text unmounted by an earlier listener of the same change; see updateValue.
+            binding = text.state() == null ? null : text.state().observe(value -> {
+                if (components.containsKey(id)) setText(id, value);
+            });
         } else if (component instanceof Input input) {
             binding = input.displayState().observe(value -> updateValue(id, value));
         } else if (component instanceof Checkbox checkbox) {
@@ -235,12 +238,21 @@ public final class BridgeRuntime implements AutoCloseable {
     }
 
     /**
-     * Forwards a value to the bridge unless the runtime is closed.
+     * Forwards a value to the bridge unless the runtime is closed or the
+     * component is no longer mounted.
+     * <p>
+     * {@code State.set} notifies a copy of its listeners, so a listener that
+     * unmounts a component (for example by removing a list item when its
+     * checkbox is cleared) does not stop that component's binding from
+     * receiving the same change. The bridge no longer knows the id by then.
+     * </p>
      *
      * @param id    id of the mounted component
      * @param value new value, see {@link NativeBridge#setValue}
      */
-    private void updateValue(String id, Object value) { if (!closed) bridge.setValue(id, value); }
+    private void updateValue(String id, Object value) {
+        if (!closed && components.containsKey(id)) bridge.setValue(id, value);
+    }
 
     /**
      * Replaces the text of a mounted {@link Text}. Does nothing after

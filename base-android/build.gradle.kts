@@ -30,7 +30,7 @@ val sharedReactivityPaths = listOf(
     "megalodonte/ComputedState.java",
     "megalodonte/ListenerManager.java",
     "megalodonte/ForEachState.java",
-    "megalodonte/v2/ListState.java"
+    "megalodonte/ListState.java"
 )
 val prepareSharedReactivity = tasks.register<Sync>("prepareSharedReactivity") {
     doFirst {

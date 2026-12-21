@@ -16,7 +16,7 @@ import megalodonte.base.components.ScreenComponent;
  * destroyed: going back recreates the earlier screen instead of restoring it.
  * The system Back button is not connected to this router.
  * </p>
- * @deprecated use {@code megalodonte.router.v5.Router} with a
+ * @deprecated use {@code megalodonte.router.Router} with a
  * {@code RouteTable} and {@code context.useRouter(router).start()}, the same
  * API as desktop, with route params and the system Back button wired in.
  */
