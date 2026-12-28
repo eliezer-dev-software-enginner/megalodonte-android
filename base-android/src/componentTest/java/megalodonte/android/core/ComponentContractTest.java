@@ -39,6 +39,12 @@ public final class ComponentContractTest {
         require(modal.children().equals(java.util.List.of(modal.content())), "Modal must expose its content to the runtime");
         modal.dismiss();
         require(!modalOpen.get(), "Dismissing a Modal must close it through its state");
+        int[] refreshes = {0};
+        megalodonte.components.PullToRefresh pull = new megalodonte.components.PullToRefresh(
+                megalodonte.base.state.State.of(false), () -> refreshes[0]++, new Text("Lista"));
+        require(pull.children().equals(java.util.List.of(pull.content())), "PullToRefresh must expose its content to the runtime");
+        pull.refresh();
+        require(refreshes[0] == 1 && !pull.refreshing().get(), "A pull must run the callback and leave the state to the caller");
         boolean[] longPressHandled = {true};
         require(!button.hasLongPress() && !button.dispatchLongPress(),
                 "Button without onLongPress must leave the long press to the normal tap");

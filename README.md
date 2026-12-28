@@ -175,7 +175,7 @@ props and behavior, is in the [client API guide](docs/CLIENT_API.md#escopo-supor
 | --- | --- |
 | Layout | `Container`, `Column`, `Row` (static and reactive `items`, `whenEmpty`), `Stack`, `Scroll`, `FlowRow`, `GridFlow`, `Canva`, `Card`, `SpacerVertical`, `SpacerHorizontal` |
 | Text and media | `Text` (`TextProps.center()` for centered paragraphs), `Image` (asset, drawable or file; fixed or `State<String>` source), `ResourceIcon` |
-| Actions | `Button` (`.icon(...)`, `ButtonProps.iconOnRight()`), `Clickable`, `Swipeable`, `MenuBar` / `Menu` / `MenuItem` |
+| Actions | `Button` (`.icon(...)`, `ButtonProps.iconOnRight()`), `Clickable`, `Swipeable`, `PullToRefresh`, `MenuBar` / `Menu` / `MenuItem` |
 | Inputs | `Input`, `PasswordInput`, `TextAreaInput`, `Select`, `Checkbox`, `Switch`, `DatePicker` |
 | Overlay | `Modal` (popup over the screen, controlled by `State<Boolean>`) |
 | Data and status | `SimpleTable<T>`, `ProgressBar`, `CircleIndicator` |
@@ -209,6 +209,24 @@ release is not a tap. Return `false` to leave it as a normal tap:
 ```java
 new Button("Selected").onClick(this::open).onLongPress(this::askToClear);
 ```
+
+### New: pull to refresh
+
+`PullToRefresh(refreshing, onRefresh, content)` reloads the content when the user
+drags the screen down, like the Jetpack Compose `PullToRefreshBox`. The spinner
+follows the state:
+
+```java
+private final State<Boolean> refreshing = State.of(false);
+
+new PullToRefresh(refreshing, () -> {
+    refreshing.set(true);
+    loadInBackground(() -> UI.runOnUi(() -> refreshing.set(false)));
+}, new Scroll(new Column().items(documents, this::card)));
+```
+
+It fills the space of its parent. A `Scroll` inside, at any depth, scrolls first;
+the drag only refreshes when that scroll is at the top.
 
 ### New: swipe, rectangles, centered text and icon buttons
 

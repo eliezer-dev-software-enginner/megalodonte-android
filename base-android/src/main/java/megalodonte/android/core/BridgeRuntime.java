@@ -155,6 +155,8 @@ public final class BridgeRuntime implements AutoCloseable {
             binding = show.condition.observe(value -> updateShow(show, value));
         } else if (component instanceof megalodonte.components.Modal modal) {
             binding = modal.visible().observe(value -> updateValue(id, value));
+        } else if (component instanceof megalodonte.components.PullToRefresh pull) {
+            binding = pull.refreshing().observe(value -> updateValue(id, value));
         } else if (component instanceof megalodonte.components.SpacerVertical space) {
             binding = space.size.observe(value -> updateValue(id, value));
         } else if (component instanceof megalodonte.components.SpacerHorizontal space) {

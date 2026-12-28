@@ -327,6 +327,7 @@ ordem em inglês.
 | `Select` / `SelectProps` | Seleção por `State<String>`; `searchable()`, `fillWidth()`, limites de tamanho e aparência nativa |
 | `Stack` / `CircleIndicator` | Camadas nativas com âncoras de canto; círculo decorativo em dp para indicar estado |
 | `Rectangle` / `Swipeable` | Retângulo decorativo em dp com `ShapeProps` (indicadores, divisórias); arraste horizontal com `onSwipeLeft`/`onSwipeRight`, sem bloquear toques nem rolagem vertical |
+| `PullToRefresh` | Puxar a tela para baixo recarrega o conteúdo; o indicador segue um `State<Boolean>`, que o aplicativo liga no callback e desliga quando os dados chegam. Ocupa o espaço do pai e respeita um `Scroll` interno, em qualquer nível |
 | `Modal` | Popup sobre a tela, com fundo escurecido, visível enquanto o `State<Boolean>` for `true`; tocar fora ou voltar grava `false`. O conteúdo traz a própria superfície, como um `Card` |
 | `DatePicker` / `DatePickerProps` | Estado ISO com formatação, locale, edição e `State<LocalDate>` opcional; toque longo abre o calendário quando editável |
 | `Card` / `CardProps` | Um filho, fundo e borda do tema, padding, tamanho e elevação nativa |
