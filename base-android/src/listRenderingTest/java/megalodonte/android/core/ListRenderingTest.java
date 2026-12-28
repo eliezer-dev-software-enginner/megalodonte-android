@@ -85,6 +85,50 @@ public final class ListRenderingTest {
         return column.children().get(0).bridgeId();
     }
 
+    /** Each Show branch is built, mounted and bound only when the condition first selects it. */
+    private static void lazyShow() {
+        State<Boolean> loaded = State.of(null);
+        State<String> name = State.of(null);
+        int[] built = {0, 0};
+        int[] clicks = {0};
+        megalodonte.Show show = megalodonte.Show.when(loaded, () -> {
+            built[0]++;
+            return new Column().children(new Text(name.map(String::toUpperCase)),
+                    new Button("ok").onClick(() -> clicks[0]++));
+        }, () -> { built[1]++; return new Text("loading"); });
+        require(built[0] == 0 && built[1] == 1 && show.trueContent() == null && show.children().size() == 1,
+                "Show must build only the branch selected at first");
+
+        RecordingBridge bridge = new RecordingBridge();
+        try (BridgeRuntime runtime = new BridgeRuntime(bridge, new Container().children(show))) {
+            require(bridge.setChildrenCalls == 0, "The first branch must be part of the mount");
+            name.set("ada");
+            loaded.set(true);
+            require(built[0] == 1 && bridge.lists.get(show.bridgeId()).size() == 2,
+                    "The other branch must be built and mounted when first needed");
+            Component content = show.trueContent();
+            Text label = (Text) content.children().get(0);
+            require("ADA".equals(bridge.texts.get(label.bridgeId())), "A late branch must show its current state");
+            name.set("grace");
+            require("GRACE".equals(bridge.texts.get(label.bridgeId())), "A late branch must follow its states");
+            bridge.click((Button) content.children().get(1));
+            require(clicks[0] == 1, "Buttons of a late branch must dispatch clicks");
+
+            loaded.set(false);
+            loaded.set(true);
+            require(built[0] == 1 && built[1] == 1 && show.trueContent() == content && bridge.setChildrenCalls == 1,
+                    "A branch must be built once and kept");
+        }
+        name.set("late");
+        require(!bridge.texts.containsValue("LATE"), "A late branch must stop following its states with the screen");
+
+        require(megalodonte.Show.when(false, () -> { throw new AssertionError("unused branch"); }).children().isEmpty(),
+                "A fixed false condition must not build its content");
+        megalodonte.Show fixed = megalodonte.Show.when(false,
+                () -> { throw new AssertionError("unused branch"); }, () -> new Text("no"));
+        require("no".equals(((Text) fixed.activeContent().get(0)).value()), "A fixed false condition must show the other content");
+    }
+
     public static void main(String[] args) {
         State<Integer> clicks = State.of(0);
         ListState<String> names = ListState.of(List.of("Ada"));
@@ -216,6 +260,7 @@ public final class ListRenderingTest {
                     && "second".equals(((Text) rendered.get(1)).value()),
                     "List items must preserve their order");
         }
+        lazyShow();
         System.out.println("Reactive list rendering tests passed");
     }
 }

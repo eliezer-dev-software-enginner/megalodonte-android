@@ -1,6 +1,7 @@
 package megalodonte.components;
 
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import megalodonte.base.components.Component;
@@ -19,6 +20,7 @@ public final class Button extends Component {
     private final String label;
     private final ButtonProps props;
     private Runnable onClick = () -> {};
+    private BooleanSupplier onLongPress;
     private ResourceIcon icon;
     private String accessibleLabel;
     /**
@@ -56,6 +58,26 @@ public final class Button extends Component {
         Objects.requireNonNull(action);
         return onClick(() -> action.accept(this));
     }
+    /**
+     * Sets what happens when the finger is held on the button, replacing the
+     * previous action. When the action returns {@code true}, the device gives the
+     * {@code LONG_PRESS} vibration of {@code Haptics}, stronger than a tap,
+     * whether or not {@code Haptics.onTaps} is on, and the release does not run {@link #onClick(Runnable)}. When it returns {@code false}, nothing
+     * vibrates and the release counts as a normal tap.
+     *
+     * <p>People do not discover a long press on their own, so offer the same
+     * action somewhere visible when it matters.</p>
+     *
+     * @param action runs on the UI thread; returns whether it did something
+     * @return this button, for chaining
+     */
+    public Button onLongPress(BooleanSupplier action) { onLongPress = Objects.requireNonNull(action); return this; }
+    /**
+     * Returns whether a long-press action was set.
+     *
+     * @return {@code true} after {@link #onLongPress(BooleanSupplier)}
+     */
+    public boolean hasLongPress() { return onLongPress != null; }
     /**
      * Draws a drawable next to the label (start side by default, end side
      * when the props ask for the icon on the right), spaced 8 dp from it. The
@@ -108,4 +130,10 @@ public final class Button extends Component {
     public ButtonProps props() { return props; }
     /** Backend event entry point; client code declares callbacks through onClick. */
     public void dispatchClick() { onClick.run(); }
+    /**
+     * Backend event entry point; client code declares the action through onLongPress.
+     *
+     * @return {@code true} when there is an action and it did something
+     */
+    public boolean dispatchLongPress() { return onLongPress != null && onLongPress.getAsBoolean(); }
 }

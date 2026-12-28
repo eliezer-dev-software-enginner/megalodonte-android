@@ -152,7 +152,9 @@ public final class BridgeRuntime implements AutoCloseable {
         } else if (component instanceof ProgressBar progress) {
             binding = progress.state.observe(value -> updateValue(id, value));
         } else if (component instanceof Show show) {
-            binding = show.condition.observe(value -> updateValue(id, value));
+            binding = show.condition.observe(value -> updateShow(show, value));
+        } else if (component instanceof megalodonte.components.Modal modal) {
+            binding = modal.visible().observe(value -> updateValue(id, value));
         } else if (component instanceof megalodonte.components.SpacerVertical space) {
             binding = space.size.observe(value -> updateValue(id, value));
         } else if (component instanceof megalodonte.components.SpacerHorizontal space) {
@@ -199,6 +201,25 @@ public final class BridgeRuntime implements AutoCloseable {
         List<Component> next = forEach.components();
         next.forEach(this::index);
         next.forEach(this::bindTree);
+    }
+
+    /**
+     * Follows a {@link Show} condition: mounts the selected branch if this is the first time it
+     * is needed, then switches the visibility. As in {@link #refreshList}, a block unmounted by an
+     * earlier listener of the same change is skipped.
+     *
+     * @param show  mounted conditional block
+     * @param value new condition value
+     */
+    private void updateShow(Show show, Boolean value) {
+        if (closed || !components.containsKey(show.bridgeId())) return;
+        Component built = show.buildActive();
+        if (built != null) {
+            bridge.setChildren(show.bridgeId(), show.children());
+            index(built);
+            bindTree(built);
+        }
+        updateValue(show.bridgeId(), value);
     }
 
     /**
