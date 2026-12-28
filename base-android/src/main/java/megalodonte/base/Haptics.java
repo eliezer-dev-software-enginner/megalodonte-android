@@ -11,16 +11,17 @@ import java.util.function.Consumer;
  * Haptics.perform(Haptics.Type.LONG_PRESS);   // a single vibration, whenever needed
  * }</pre>
  *
- * <p>Android decides the strength and does nothing when the user turned touch
- * vibration off in the system settings or the device cannot vibrate. No
- * permission is needed.</p>
+ * <p>Nothing vibrates when the user turned touch vibration off in the system
+ * settings or the device cannot vibrate. Android decides the strength, except
+ * in {@link Type#LONG_PRESS}. The library declares the {@code VIBRATE}
+ * permission, which is granted at install without asking the user.</p>
  */
 public final class Haptics {
     /** Meaning of a vibration; the device chooses the matching pattern. */
     public enum Type {
         /** Brief answer to a tap. */
         TAP,
-        /** Stronger answer to a long press. */
+        /** Answer to a long press, longer and stronger than a tap. */
         LONG_PRESS,
         /** An action succeeded. */
         CONFIRM,

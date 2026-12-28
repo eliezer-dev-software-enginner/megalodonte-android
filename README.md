@@ -177,6 +177,7 @@ props and behavior, is in the [client API guide](docs/CLIENT_API.md#escopo-supor
 | Text and media | `Text` (`TextProps.center()` for centered paragraphs), `Image` (asset, drawable or file; fixed or `State<String>` source), `ResourceIcon` |
 | Actions | `Button` (`.icon(...)`, `ButtonProps.iconOnRight()`), `Clickable`, `Swipeable`, `MenuBar` / `Menu` / `MenuItem` |
 | Inputs | `Input`, `PasswordInput`, `TextAreaInput`, `Select`, `Checkbox`, `Switch`, `DatePicker` |
+| Overlay | `Modal` (popup over the screen, controlled by `State<Boolean>`) |
 | Data and status | `SimpleTable<T>`, `ProgressBar`, `CircleIndicator` |
 | Shapes | `Square`, `Circle`, `Rectangle` (all styled by `ShapeProps`) |
 | State and lifecycle | `State`, `ReadableState.map`, `ListState`, `Ref<T>`, `ScreenComponent` hooks, `UI.runOnUi` |
@@ -195,8 +196,17 @@ new Button("Delete").onClick(() -> {
 });
 ```
 
-It needs no permission and follows the system touch vibration setting. The host
-must be a `MegalodonteActivity`.
+It follows the system touch vibration setting. The library declares the `VIBRATE`
+permission, granted at install without asking the user. The host must be a
+`MegalodonteActivity`.
+
+`Button.onLongPress` runs an action when the finger is held on the button. Return
+`true` when it did something: the device gives the stronger vibration and the
+release is not a tap. Return `false` to leave it as a normal tap:
+
+```java
+new Button("Selected").onClick(this::open).onLongPress(this::askToClear);
+```
 
 ### New: swipe, rectangles, centered text and icon buttons
 

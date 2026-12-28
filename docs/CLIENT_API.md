@@ -312,7 +312,7 @@ ordem em inglês.
 | `ContainerProps` | padding, spacing, limites de tamanho, fundo de tema/superfície e imagem do classpath |
 | `Text` | String ou ReadableState, com/sem props |
 | `TextProps` | tamanho, peso, cor e família da fonte; `center()` para parágrafos centralizados; estados reativos e tom do tema |
-| `Button` | Label, ButtonProps opcional, onClick |
+| `Button` | Label, ButtonProps opcional, onClick; `onLongPress(() -> boolean)` no toque longo, em que `true` vibra e cancela o clique |
 | `ButtonProps` | variante, fundo, borda, padding, tamanho e texto reativo |
 | `State` / `ReadableState` | Fontes originais, incluindo map |
 | `ThemeManager` / `DefaultTheme` | Core/tema reais, com todos os tokens; dependência Gradle do cliente |
@@ -320,13 +320,14 @@ ordem em inglês.
 | `ListState` / `ForEachState` | Artefato portátil; `ListState` funciona como `ReadableState<List<T>>` |
 | `Ref<T>` / `Component.ref(Ref<T>)` | Holder do componente declarativo; `ref` atribui durante a composição, antes da montagem |
 | `UI.runOnUi` | `Handler` do looper principal; executa na hora se já estiver na main thread |
-| `Haptics` | Vibração breve: `onTaps(true)` em todos os toques de botão, `perform(Type)` para uma só; segue a configuração do sistema, sem permissão |
+| `Haptics` | Vibração breve: `onTaps(true)` em todos os toques de botão, `perform(Type)` para uma só; segue a configuração do sistema; a biblioteca declara `VIBRATE`, concedida sem perguntar |
 | `Column` / `Row` | children/c_child, items estático e items reativo (`ReadableState<List<T>>`) |
 | `Input` / `InputProps` | simples, filled e outlined; label/placeholder; ícone inicial (`icon(ResourceIcon)`); ações IME; cor, borda, padding, tamanho e texto reativo |
 | `Switch` | Mesmo FQN/construtor desktop; `State<Boolean>`, descrição acessível e binding bidirecional Material |
 | `Select` / `SelectProps` | Seleção por `State<String>`; `searchable()`, `fillWidth()`, limites de tamanho e aparência nativa |
 | `Stack` / `CircleIndicator` | Camadas nativas com âncoras de canto; círculo decorativo em dp para indicar estado |
 | `Rectangle` / `Swipeable` | Retângulo decorativo em dp com `ShapeProps` (indicadores, divisórias); arraste horizontal com `onSwipeLeft`/`onSwipeRight`, sem bloquear toques nem rolagem vertical |
+| `Modal` | Popup sobre a tela, com fundo escurecido, visível enquanto o `State<Boolean>` for `true`; tocar fora ou voltar grava `false`. O conteúdo traz a própria superfície, como um `Card` |
 | `DatePicker` / `DatePickerProps` | Estado ISO com formatação, locale, edição e `State<LocalDate>` opcional; toque longo abre o calendário quando editável |
 | `Card` / `CardProps` | Um filho, fundo e borda do tema, padding, tamanho e elevação nativa |
 | `Canva` / `CanvaProps` | Filhos em coordenadas absolutas, dimensões, clique, fundo e borda nativa |

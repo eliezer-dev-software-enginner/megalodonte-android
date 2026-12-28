@@ -34,6 +34,18 @@ public final class ComponentContractTest {
         require(buttonRef.current() == null, "A Ref starts empty");
 
         Button button = new Button("Salvar");
+        megalodonte.base.state.State<Boolean> modalOpen = megalodonte.base.state.State.of(true);
+        megalodonte.components.Modal modal = new megalodonte.components.Modal(modalOpen, new Text("Confirma?"));
+        require(modal.children().equals(java.util.List.of(modal.content())), "Modal must expose its content to the runtime");
+        modal.dismiss();
+        require(!modalOpen.get(), "Dismissing a Modal must close it through its state");
+        boolean[] longPressHandled = {true};
+        require(!button.hasLongPress() && !button.dispatchLongPress(),
+                "Button without onLongPress must leave the long press to the normal tap");
+        button.onLongPress(() -> longPressHandled[0]);
+        require(button.hasLongPress() && button.dispatchLongPress(), "Button must run its long-press action");
+        longPressHandled[0] = false;
+        require(!button.dispatchLongPress(), "Button must report a long press its action refused");
         require(button instanceof megalodonte.contracts.ComponentContract<?>, "Component must implement the shared contract");
         Component returned = button.ref(buttonRef);
         require(returned == button, "ref must return the same component for chaining");

@@ -3,7 +3,12 @@ package megalodonte.android.bridge;
 import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Insets;
+import android.media.AudioAttributes;
 import android.os.Build;
+import android.os.VibrationAttributes;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.provider.Settings;
 import android.view.HapticFeedbackConstants;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
@@ -29,8 +34,12 @@ public abstract class MegalodonteActivity extends Activity {
     /**
      * Vibrates through the window, which stays attached when a tap leaves the current screen.
      */
-    private final Consumer<Haptics.Type> haptics = type ->
-        getWindow().getDecorView().performHapticFeedback(hapticConstant(type));
+    private final Consumer<Haptics.Type> haptics = type -> {
+        if (type == Haptics.Type.LONG_PRESS) vibrateLongPress();
+        else getWindow().getDecorView().performHapticFeedback(hapticConstant(type));
+    };
+    /** Long enough to feel stronger than a tap on devices that cannot change the amplitude. */
+    private static final long LONG_PRESS_MILLIS = 60;
     /**
      * Application entry point, run by {@code MegalodonteApp.launch} during {@link #onCreate}
      * (so again on every recreation, such as after rotation). It must select the first screen
@@ -72,6 +81,29 @@ public abstract class MegalodonteActivity extends Activity {
         Haptics.attach(haptics);
         application = MegalodonteApp.launch(new AndroidNativeBridge(host), restored, this::main);
         application.onBackAvailabilityChanged(this::setRouterBackEnabled);
+    }
+
+    /**
+     * Vibrates for a long press. Some devices play Android's own long-press pattern as weakly as a
+     * tap, so this one drives the vibrator directly, still following the system touch vibration
+     * setting.
+     */
+    @SuppressWarnings("deprecation")
+    private void vibrateLongPress() {
+        Vibrator vibrator = getSystemService(Vibrator.class);
+        if (vibrator == null || !vibrator.hasVibrator()) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // The system checks the user's setting from the touch usage.
+            vibrator.vibrate(VibrationEffect.createOneShot(LONG_PRESS_MILLIS, 255),
+                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
+            return;
+        }
+        if (Settings.System.getInt(getContentResolver(), Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return;
+        AudioAttributes touch = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            vibrator.vibrate(VibrationEffect.createOneShot(LONG_PRESS_MILLIS, 255), touch);
+        else vibrator.vibrate(LONG_PRESS_MILLIS, touch);
     }
 
     /**

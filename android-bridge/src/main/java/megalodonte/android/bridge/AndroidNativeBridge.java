@@ -79,6 +79,7 @@ import megalodonte.components.Circle;
 import megalodonte.components.Rectangle;
 import megalodonte.components.Square;
 import megalodonte.base.Haptics;
+import megalodonte.components.Modal;
 import megalodonte.components.Swipeable;
 import megalodonte.props.ShapeProps;
 import megalodonte.components.GridFlow;
@@ -558,6 +559,8 @@ public final class AndroidNativeBridge implements NativeBridge {
     private final Map<String, ListBlock> listBlocks = new HashMap<>();
     /** Subscriptions to close and listeners to remove when a component is discarded or the bridge closes. */
     private final Map<String, List<Runnable>> componentCleanup = new HashMap<>();
+    /** Popup window of each mounted Modal, by bridge id. */
+    private final Map<String, android.app.Dialog> modalWindows = new HashMap<>();
     /** Row container of each SimpleTable, rebuilt by {@link #populateSimpleTable}. */
     private final Map<String, LinearLayout> tableRows = new HashMap<>();
     /** Selected item of each SimpleTable; compared by identity when the rows are painted. */
@@ -659,7 +662,7 @@ public final class AndroidNativeBridge implements NativeBridge {
      * TextView; Button to {@link android.widget.Button}; Input to EditText, wrapped in a Material
      * TextInputLayout unless the variant is {@code PLAIN}; Checkbox to CheckBox; Switch to
      * MaterialSwitch; Select to Spinner or AutoCompleteTextView; DatePicker to EditText plus
-     * DatePickerDialog; Card, Stack, Show, Clickable, Swipeable and Canva to FrameLayouts;
+     * DatePickerDialog; Modal to a Dialog window plus a hidden View; Card, Stack, Show, Clickable, Swipeable and Canva to FrameLayouts;
      * Column/Row to LinearLayout; FlowRow and GridFlow to custom ViewGroups; Scroll to ScrollView;
      * SimpleTable to nested scroll views; Image and ResourceIcon to ImageView; shapes to a View
      * with a GradientDrawable background.
@@ -749,6 +752,16 @@ public final class AndroidNativeBridge implements NativeBridge {
                     styleButton(nativeButton, button.props(), ThemeManager.theme());
                 }
             });
+            if (button.hasLongPress()) {
+                // Haptics gives the vibration; Android's own would play together with it.
+                nativeButton.setHapticFeedbackEnabled(false);
+                // Returning true skips the click on release.
+                nativeButton.setOnLongClickListener(v -> {
+                    if (events == null || !button.dispatchLongPress()) return false;
+                    Haptics.perform(Haptics.Type.LONG_PRESS);
+                    return true;
+                });
+            }
             view = nativeButton;
         } else if (component instanceof ResourceIcon icon) {
             ImageView image = new ImageView(host.getContext());
@@ -778,6 +791,14 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = createClickable(clickable);
         } else if (component instanceof Swipeable swipeable) {
             view = createSwipeable(swipeable);
+        } else if (component instanceof Modal modal) {
+            android.app.Dialog window = createModalWindow(modal);
+            modalWindows.put(modal.bridgeId(), window);
+            cleanup.add(() -> { modalWindows.remove(modal.bridgeId()); window.dismiss(); });
+            // The content lives in its own window; this only marks the place in the screen tree.
+            view = new View(host.getContext());
+            view.setVisibility(View.GONE);
+            view.setLayoutParams(new ViewGroup.LayoutParams(0, 0));
         } else if (component instanceof Rectangle rectangle) {
             View shape = new View(host.getContext());
             styleShape(shape, rectangle.props(), false, ThemeManager.theme());
@@ -1136,6 +1157,31 @@ public final class AndroidNativeBridge implements NativeBridge {
         });
         surface.setOnClickListener(ignored -> { Haptics.tap(); clickable.performClick(); });
         return surface;
+    }
+    /**
+     * Creates the window of a Modal, still hidden. Android calls {@code cancel()} for a tap
+     * outside and for Back; here it only changes the state, which then closes the window.
+     *
+     * @param modal component that declares the content and the visibility state
+     * @return the window, up to 560dp wide and at least 24dp from the screen edges
+     */
+    private android.app.Dialog createModalWindow(Modal modal) {
+        android.app.Dialog window = new android.app.Dialog(host.getContext()) {
+            /** Reports the user's dismissal instead of closing the window by itself. */
+            @Override public void cancel() { if (events != null) modal.dismiss(); }
+        };
+        window.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        FrameLayout surface = new FrameLayout(host.getContext());
+        surface.addView(create(modal.content()), new FrameLayout.LayoutParams(-1, -2));
+        window.setContentView(surface);
+        window.setCanceledOnTouchOutside(true);
+        android.view.Window frame = window.getWindow();
+        frame.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        frame.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        frame.setDimAmount(0.5f);
+        int available = host.getResources().getDisplayMetrics().widthPixels - dp(48);
+        frame.setLayout(Math.min(available, dp(560)), -2);
+        return window;
     }
     /**
      * Wraps content in a surface that recognizes horizontal swipes. While dragging, the child
@@ -1540,6 +1586,11 @@ public final class AndroidNativeBridge implements NativeBridge {
                 group.getChildAt(0).setVisibility(visible ? View.VISIBLE : View.GONE);
                 if (group.getChildCount() > 1) group.getChildAt(1).setVisibility(visible ? View.GONE : View.VISIBLE);
                 view.setVisibility(visible || group.getChildCount() > 1 ? View.VISIBLE : View.GONE);
+            } else if (component instanceof Modal && (value == null || value instanceof Boolean)) {
+                android.app.Dialog window = modalWindows.get(id);
+                if (!Boolean.TRUE.equals(value)) window.dismiss();
+                // Android refuses a window of an Activity that is ending.
+                else if (!(host.getContext() instanceof android.app.Activity activity && activity.isFinishing())) window.show();
             } else if (value instanceof Integer size && (component instanceof megalodonte.components.SpacerVertical || component instanceof megalodonte.components.SpacerHorizontal)) {
                 ViewGroup.LayoutParams params = view.getLayoutParams();
                 if (component instanceof megalodonte.components.SpacerVertical space && !space.flexible) params.height = dp(Math.max(0, size));
@@ -1574,7 +1625,7 @@ public final class AndroidNativeBridge implements NativeBridge {
     @Override public void close() {
         checkThread();
         events = null;
-        componentCleanup.values().forEach(runs -> runs.forEach(Runnable::run));
+        List.copyOf(componentCleanup.values()).forEach(runs -> runs.forEach(Runnable::run));
         componentCleanup.clear();
         listBlocks.clear();
         listAnchors.clear();
