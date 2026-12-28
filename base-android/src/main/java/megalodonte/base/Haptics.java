@@ -13,7 +13,7 @@ import java.util.function.Consumer;
  *
  * <p>Nothing vibrates when the user turned touch vibration off in the system
  * settings or the device cannot vibrate. Android decides the strength, except
- * in {@link Type#LONG_PRESS}. The library declares the {@code VIBRATE}
+ * in {@link Type#LONG_PRESS} and {@link Type#REJECT}. The library declares the {@code VIBRATE}
  * permission, which is granted at install without asking the user.</p>
  */
 public final class Haptics {
@@ -25,7 +25,7 @@ public final class Haptics {
         LONG_PRESS,
         /** An action succeeded. */
         CONFIRM,
-        /** An action failed or was refused. */
+        /** An action failed or was refused: two quick vibrations in a row. */
         REJECT
     }
 
