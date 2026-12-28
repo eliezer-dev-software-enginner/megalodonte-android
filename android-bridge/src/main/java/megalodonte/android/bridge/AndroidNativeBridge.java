@@ -842,6 +842,9 @@ public final class AndroidNativeBridge implements NativeBridge {
             field.setInputType(InputType.TYPE_CLASS_TEXT | (input.password() ? InputType.TYPE_TEXT_VARIATION_PASSWORD : 0)
                 | (input.multiline() ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
             field.setSingleLine(!input.multiline());
+            // setSingleLine replaces the mask that the password input type had installed.
+            if (input.password())
+                field.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
             field.setText(input.value());
             field.setEnabled(!input.props.isDisabled());
             if (!input.props.isEditable()) field.setKeyListener(null);
