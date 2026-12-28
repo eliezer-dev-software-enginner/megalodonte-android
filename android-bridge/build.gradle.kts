@@ -19,6 +19,7 @@ android {
 dependencies {
     api(project(":megalodonte-base-android"))
     implementation("com.google.android.material:material:1.14.0")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 }
 
 afterEvaluate {

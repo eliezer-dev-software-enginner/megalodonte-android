@@ -24,6 +24,7 @@ import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.AdapterView;
 import android.app.DatePickerDialog;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import android.text.TextWatcher;
@@ -70,6 +71,7 @@ import megalodonte.components.inputs.Input;
 import megalodonte.components.Checkbox;
 import megalodonte.components.Switch;
 import megalodonte.components.ProgressBar;
+import megalodonte.components.PullToRefresh;
 import megalodonte.components.Scroll;
 import megalodonte.components.Select;
 import megalodonte.components.DatePicker;
@@ -662,7 +664,7 @@ public final class AndroidNativeBridge implements NativeBridge {
      * TextView; Button to {@link android.widget.Button}; Input to EditText, wrapped in a Material
      * TextInputLayout unless the variant is {@code PLAIN}; Checkbox to CheckBox; Switch to
      * MaterialSwitch; Select to Spinner or AutoCompleteTextView; DatePicker to EditText plus
-     * DatePickerDialog; Modal to a Dialog window plus a hidden View; Card, Stack, Show, Clickable, Swipeable and Canva to FrameLayouts;
+     * DatePickerDialog; Modal to a Dialog window plus a hidden View; PullToRefresh to a SwipeRefreshLayout; Card, Stack, Show, Clickable, Swipeable and Canva to FrameLayouts;
      * Column/Row to LinearLayout; FlowRow and GridFlow to custom ViewGroups; Scroll to ScrollView;
      * SimpleTable to nested scroll views; Image and ResourceIcon to ImageView; shapes to a View
      * with a GradientDrawable background.
@@ -791,6 +793,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             view = createClickable(clickable);
         } else if (component instanceof Swipeable swipeable) {
             view = createSwipeable(swipeable);
+        } else if (component instanceof PullToRefresh pull) {
+            view = createPullToRefresh(pull);
         } else if (component instanceof Modal modal) {
             android.app.Dialog window = createModalWindow(modal);
             modalWindows.put(modal.bridgeId(), window);
@@ -1197,6 +1201,53 @@ public final class AndroidNativeBridge implements NativeBridge {
         return window;
     }
     /**
+     * Wraps content in Android's SwipeRefreshLayout. It fills its parent, and the content fills it.
+     *
+     * @param pull component that declares the content, the state and the callback
+     * @return the native area, with the spinner in the theme colors
+     */
+    private View createPullToRefresh(PullToRefresh pull) {
+        SwipeRefreshLayout area = new SwipeRefreshLayout(host.getContext());
+        area.addView(create(pull.content()), new ViewGroup.LayoutParams(-1, -1));
+        area.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
+        // Android only looks at the direct child; here the Scroll may be deeper.
+        area.setOnChildScrollUpCallback((parent, child) -> child != null && isScrolledDown(child));
+        area.setOnRefreshListener(() -> {
+            if (events == null) return;
+            pull.refresh();
+            // Android shows the spinner by itself; without a change in the state nothing would hide it.
+            area.setRefreshing(Boolean.TRUE.equals(pull.refreshing().get()));
+        });
+        stylePullToRefresh(area, ThemeManager.theme());
+        return area;
+    }
+
+    /**
+     * Tells whether some visible scroll area in the tree is away from its top.
+     *
+     * @param view root of the tree to check
+     * @return {@code true} when dragging down must scroll instead of refreshing
+     */
+    private static boolean isScrolledDown(View view) {
+        if (view.getVisibility() != View.VISIBLE) return false;
+        if (view.canScrollVertically(-1)) return true;
+        if (view instanceof ViewGroup group)
+            for (int i = 0; i < group.getChildCount(); i++)
+                if (isScrolledDown(group.getChildAt(i))) return true;
+        return false;
+    }
+
+    /**
+     * Colors the refresh spinner: primary color over the surface color.
+     *
+     * @param area  native area
+     * @param theme theme to apply
+     */
+    private void stylePullToRefresh(SwipeRefreshLayout area, ThemeInterface theme) {
+        area.setColorSchemeColors(color(theme.colors().primary()));
+        area.setProgressBackgroundColorSchemeColor(color(theme.colors().surface()));
+    }
+    /**
      * Wraps content in a surface that recognizes horizontal swipes. While dragging, the child
      * follows the finger with resistance ({@link Swipeable#dragOffset}); on release it slides back in 180 ms. A swipe is
      * reported when the horizontal distance reaches {@code thresholdDp}, with
@@ -1529,6 +1580,10 @@ public final class AndroidNativeBridge implements NativeBridge {
             if (component instanceof Square square) styleShape(view, square.props(), false, theme);
             if (component instanceof Rectangle rectangle) styleShape(view, rectangle.props(), false, theme);
             if (component instanceof Circle circle) styleShape(view, circle.props(), true, theme);
+            if (component instanceof PullToRefresh) {
+                stylePullToRefresh((SwipeRefreshLayout) view, theme);
+                return;
+            }
             if (component instanceof Card card) {
                 styleCard(view, card.props(), theme);
                 return;
@@ -1611,6 +1666,8 @@ public final class AndroidNativeBridge implements NativeBridge {
                 if (!Boolean.TRUE.equals(value)) window.dismiss();
                 // Android refuses a window of an Activity that is ending.
                 else if (!(host.getContext() instanceof android.app.Activity activity && activity.isFinishing())) window.show();
+            } else if (component instanceof PullToRefresh && (value == null || value instanceof Boolean)) {
+                ((SwipeRefreshLayout) view).setRefreshing(Boolean.TRUE.equals(value));
             } else if (value instanceof Integer size && (component instanceof megalodonte.components.SpacerVertical || component instanceof megalodonte.components.SpacerHorizontal)) {
                 ViewGroup.LayoutParams params = view.getLayoutParams();
                 if (component instanceof megalodonte.components.SpacerVertical space && !space.flexible) params.height = dp(Math.max(0, size));
