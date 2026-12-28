@@ -1,5 +1,6 @@
 package megalodonte.android.core;
 
+import megalodonte.base.Haptics;
 import megalodonte.base.components.Component;
 import megalodonte.base.components.Ref;
 import megalodonte.components.Button;
@@ -346,6 +347,24 @@ public final class ComponentContractTest {
             require(Swipeable.dragOffset(-distance, 48) == -offset, "Swipe displacement must be symmetric");
             previousOffset = offset;
         }
+
+        var vibrations = new java.util.ArrayList<Haptics.Type>();
+        java.util.function.Consumer<Haptics.Type> device = vibrations::add;
+        Haptics.perform(Haptics.Type.CONFIRM);
+        Haptics.attach(device);
+        Haptics.tap();
+        require(vibrations.isEmpty(), "Taps must not vibrate unless the application asks for it");
+        Haptics.onTaps(true);
+        Haptics.tap();
+        Haptics.onTaps(false);
+        Haptics.perform(Haptics.Type.REJECT);
+        require(vibrations.equals(java.util.List.of(Haptics.Type.TAP, Haptics.Type.REJECT)),
+                "onTaps must control taps only; perform must always vibrate");
+        Haptics.detach(ignored -> { });
+        Haptics.perform(Haptics.Type.TAP);
+        Haptics.detach(device);
+        Haptics.perform(Haptics.Type.TAP);
+        require(vibrations.size() == 3, "Only the current host can be detached");
 
         System.out.println("Component contract tests passed");
     }

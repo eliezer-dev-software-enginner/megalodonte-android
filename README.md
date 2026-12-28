@@ -181,6 +181,23 @@ props and behavior, is in the [client API guide](docs/CLIENT_API.md#escopo-supor
 | Shapes | `Square`, `Circle`, `Rectangle` (all styled by `ShapeProps`) |
 | State and lifecycle | `State`, `ReadableState.map`, `ListState`, `Ref<T>`, `ScreenComponent` hooks, `UI.runOnUi` |
 
+### Touch vibration
+
+`Haptics.onTaps(true)`, called once in `main()`, gives a brief vibration to every
+tap on a `Button`, `Clickable`, layout with `onClick`, `Checkbox`, `Switch`, menu
+item and password eye. It is off by default. The system Back button keeps the
+vibration Android gives it. For a single vibration, use `perform`:
+
+```java
+new Button("Delete").onClick(() -> {
+    Haptics.perform(Haptics.Type.LONG_PRESS); // or TAP, CONFIRM, REJECT
+    delete();
+});
+```
+
+It needs no permission and follows the system touch vibration setting. The host
+must be a `MegalodonteActivity`.
+
 ### New: swipe, rectangles, centered text and icon buttons
 
 - `Swipeable(content)` lets the user drag any component sideways. The content

@@ -4,12 +4,15 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Insets;
 import android.os.Build;
+import android.view.HapticFeedbackConstants;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import megalodonte.application.Context;
 import megalodonte.application.MegalodonteApp;
+import megalodonte.base.Haptics;
 
 /**
  * Android host: the client only connects its usual Main entry point.
@@ -23,6 +26,11 @@ public abstract class MegalodonteActivity extends Activity {
     private static final String SCREEN_STATE = "megalodonte.screen";
     /** Running application context; created in {@link #onCreate} and closed in {@link #onDestroy}. */
     private Context application;
+    /**
+     * Vibrates through the window, which stays attached when a tap leaves the current screen.
+     */
+    private final Consumer<Haptics.Type> haptics = type ->
+        getWindow().getDecorView().performHapticFeedback(hapticConstant(type));
     /**
      * Application entry point, run by {@code MegalodonteApp.launch} during {@link #onCreate}
      * (so again on every recreation, such as after rotation). It must select the first screen
@@ -61,8 +69,26 @@ public abstract class MegalodonteActivity extends Activity {
             String value = screenState.getString(key);
             if (value != null) restored.put(key, value);
         }
+        Haptics.attach(haptics);
         application = MegalodonteApp.launch(new AndroidNativeBridge(host), restored, this::main);
         application.onBackAvailabilityChanged(this::setRouterBackEnabled);
+    }
+
+    /**
+     * Chooses the Android vibration. Confirm and reject exist from API 30 on; below it the closest
+     * older ones are used.
+     *
+     * @param type meaning of the vibration
+     * @return constant of {@link HapticFeedbackConstants}
+     */
+    private static int hapticConstant(Haptics.Type type) {
+        boolean api30 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
+        return switch (type) {
+            case TAP -> HapticFeedbackConstants.VIRTUAL_KEY;
+            case LONG_PRESS -> HapticFeedbackConstants.LONG_PRESS;
+            case CONFIRM -> api30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY;
+            case REJECT -> api30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS;
+        };
     }
 
     // Back do sistema: com targetSdk <= 35 (sem opt-in de predictive back) o
@@ -116,6 +142,7 @@ public abstract class MegalodonteActivity extends Activity {
      */
     @Override protected final void onDestroy() {
         if (application != null) application.close(isFinishing());
+        Haptics.detach(haptics);
         super.onDestroy();
     }
 }
