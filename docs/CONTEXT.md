@@ -1,5 +1,13 @@
 # Contexto do Projeto
 
+## Atualização de 2026-12-28 — campo de senha
+
+`PasswordInput` mostra um botão de olho no fim do campo. Na variante `PLAIN`, o
+bridge envolve o `EditText` em `PasswordBox`; nas variantes com Material, usa o
+botão do `TextInputLayout`. O bridge reaplica a máscara depois de
+`setSingleLine`, que a removia e deixava a senha visível. Validado no celular na
+variante `PLAIN`; na `OUTLINED`, só a aparência.
+
 ## Atualização de 2026-12-01 — drawables declarativos
 
 O cliente Android agora pode declarar `ResourceIcon` por nome de drawable e
