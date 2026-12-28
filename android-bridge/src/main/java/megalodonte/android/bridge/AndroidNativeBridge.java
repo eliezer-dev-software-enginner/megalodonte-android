@@ -1053,8 +1053,8 @@ public final class AndroidNativeBridge implements NativeBridge {
             bindScrollPosition(field, scroll.scrollYState());
             view = field;
         } else if (component instanceof Show show) {
-            // Show keeps its branches stacked: child 0 is shown when the condition holds, the optional
-            // child 1 is the "else" branch; setValue switches their visibility.
+            // Show stacks the branches built so far; setChildren adds the other one when it is first
+            // needed and setValue switches their visibility.
             FrameLayout field = new FrameLayout(host.getContext());
             field.setClipChildren(false);
             for (Component child : show.children())
@@ -1298,15 +1298,23 @@ public final class AndroidNativeBridge implements NativeBridge {
      * Replaces the items of a mounted reactive list. The previous components are discarded
      * (subscriptions and registry entries), their views removed, the new views inserted right
      * after the anchor in order, and the spacing of the whole parent recomputed, since the first
-     * visible item may have changed.
+     * visible item may have changed. For a {@code Show}, only adds the branches not mounted yet.
      *
-     * @param componentId id of the mounted {@code ForEach}
+     * @param componentId id of the mounted {@code ForEach} or {@code Show}
      * @param children    new components in display order; copied, so {@code null} elements are rejected
      * @throws IllegalStateException    when called outside the main thread
-     * @throws IllegalArgumentException when {@code componentId} is not a mounted reactive list
+     * @throws IllegalArgumentException when {@code componentId} is not a mounted reactive list or {@code Show}
      */
     @Override public void setChildren(String componentId, List<Component> children) {
         checkThread();
+        if (components.get(componentId) instanceof Show) {
+            ViewGroup group = (ViewGroup) views.get(componentId);
+            for (Component branch : children) {
+                if (!views.containsKey(branch.bridgeId()))
+                    group.addView(create(branch), new FrameLayout.LayoutParams(-1, -2));
+            }
+            return;
+        }
         ListBlock block = listBlocks.get(componentId);
         if (block == null) throw new IllegalArgumentException("Not a mounted reactive list: " + componentId);
         List<Component> next = List.copyOf(children);
@@ -1581,11 +1589,10 @@ public final class AndroidNativeBridge implements NativeBridge {
             else if (component instanceof ProgressBar && (value == null || value instanceof Integer))
                 ((android.widget.ProgressBar) view).setProgress(value == null ? 0 : Math.max(0, Math.min(100, (Integer) value)));
             else if (component instanceof Show show && (value == null || value instanceof Boolean)) {
-                boolean visible = Boolean.TRUE.equals(value);
-                ViewGroup group = (ViewGroup) view;
-                group.getChildAt(0).setVisibility(visible ? View.VISIBLE : View.GONE);
-                if (group.getChildCount() > 1) group.getChildAt(1).setVisibility(visible ? View.GONE : View.VISIBLE);
-                view.setVisibility(visible || group.getChildCount() > 1 ? View.VISIBLE : View.GONE);
+                Component active = Boolean.TRUE.equals(value) ? show.trueContent() : show.falseContent().orElse(null);
+                for (Component branch : show.children())
+                    views.get(branch.bridgeId()).setVisibility(branch == active ? View.VISIBLE : View.GONE);
+                view.setVisibility(active != null ? View.VISIBLE : View.GONE);
             } else if (component instanceof Modal && (value == null || value instanceof Boolean)) {
                 android.app.Dialog window = modalWindows.get(id);
                 if (!Boolean.TRUE.equals(value)) window.dismiss();

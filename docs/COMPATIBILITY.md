@@ -19,7 +19,7 @@
 | Switch | Rótulo visível/acessível, State<Boolean>, `onCheckedChange`, binding bidirecional, `SwitchProps` e cores Material do tema | Thumb customizado/ícone ainda pendente |
 | ProgressBar | State<Integer>, faixa 0–100 | Controle nativo; estilos adicionais pendentes |
 | Scroll | Filho único, scroll vertical | Eixo horizontal e API de ScrollPane não compartilhados |
-| Show.when | Condição reativa/boolean, ramo único/ternário, GONE no Android | Transitions/expandWhen pendentes |
+| Show.when | Condição reativa/boolean, ramo único/ternário, cada ramo construído só quando aparece pela primeira vez, GONE no Android | Transitions/expandWhen pendentes |
 
 | Route matching | Matcher comum disponível no core | Desktop usa o matcher; Router/Context de navegação Android pendentes |
 | Select / DatePicker / Image como API Java | Facades Android nativas implementadas; `Select` usa `State<String>` e opções imutáveis, `DatePicker` usa data ISO e `Image` usa URI ou asset | API distinta da versão JavaFX; demais propriedades e estilos ainda pendentes |

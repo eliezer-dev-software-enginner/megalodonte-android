@@ -91,9 +91,13 @@ public interface NativeBridge extends AutoCloseable {
      * Replaces the native views generated for a reactive list block. The
      * bridge discards the previous subtree and creates the supplied components
      * in its place, keeping the list position inside the parent layout.
+     * <p>
+     * For a {@code Show} it only adds the branch that was built now: the supplied
+     * list has every branch built so far and the mounted ones keep their views.
+     * </p>
      *
-     * @param componentId id of the mounted reactive list ({@code ForEach})
-     * @param children    new mapped components, in display order
+     * @param componentId id of the mounted reactive list ({@code ForEach}) or {@code Show}
+     * @param children    new mapped components, in display order, or the built branches
      */
     void setChildren(String componentId, List<Component> children);
 
