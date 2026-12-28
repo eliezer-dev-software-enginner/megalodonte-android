@@ -820,12 +820,24 @@ public final class AndroidNativeBridge implements NativeBridge {
         } else if (component instanceof Stack stack) {
             FrameLayout frame = new FrameLayout(host.getContext());
             frame.setClipChildren(false);
+            int stackWidth = -2, stackHeight = -2;
             for (Stack.Placement placement : stack.placements()) {
                 View childView = create(placement.component());
                 ViewGroup.LayoutParams requested = childView.getLayoutParams();
                 FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     requested == null ? -2 : requested.width,
                     requested == null ? -2 : requested.height);
+                // Column, Row and Container keep their size only in the props.
+                if (placement.component() instanceof LinearComponent childLayout) {
+                    if (params.width == -2) params.width = dimension(childLayout.props().getWidth());
+                    if (params.height == -2) params.height = dimension(childLayout.props().getHeight());
+                }
+                // Content that fills makes the stack fill too, so it also works inside another Stack.
+                if (placement.corner() == null
+                        && (placement.component() instanceof LinearComponent || placement.component() instanceof Stack)) {
+                    if (params.width == -1) stackWidth = -1;
+                    if (params.height == -1) stackHeight = -1;
+                }
                 // Como o StackPane do desktop: filhos comuns ficam centralizados.
                 params.gravity = stack.isAlignTopLeft() ? Gravity.TOP | Gravity.START : Gravity.CENTER;
                 if (placement.corner() != null) {
@@ -840,6 +852,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 }
                 frame.addView(childView, params);
             }
+            frame.setLayoutParams(new ViewGroup.LayoutParams(stackWidth, stackHeight));
             view = frame;
         } else if (component instanceof CircleIndicator indicator) {
             View dot = new View(host.getContext());

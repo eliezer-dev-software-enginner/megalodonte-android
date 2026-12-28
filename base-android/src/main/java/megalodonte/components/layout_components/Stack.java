@@ -10,7 +10,8 @@ import megalodonte.base.components.Component;
  * ordinary children are centered; {@link #alignTopLeft()} anchors them to the
  * top-left instead, and {@link #childInCorner} pins one child to a corner.
  * <p>
- * Each child keeps the size it requests (wrap content when it requests none);
+ * Each child keeps the size it requests (wrap content when it requests none). When an ordinary
+ * Column, Row, Container or Stack child fills the width or height, the stack fills it too;
  * children are drawn in insertion order, so later ones cover earlier ones, and
  * the frame does not clip children that draw outside it (shadows, badges).
  */
