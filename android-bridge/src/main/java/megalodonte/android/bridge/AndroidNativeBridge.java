@@ -78,6 +78,7 @@ import megalodonte.components.Clickable;
 import megalodonte.components.Circle;
 import megalodonte.components.Rectangle;
 import megalodonte.components.Square;
+import megalodonte.base.Haptics;
 import megalodonte.components.Swipeable;
 import megalodonte.props.ShapeProps;
 import megalodonte.components.GridFlow;
@@ -513,7 +514,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             toggle = new android.widget.ImageButton(field.getContext());
             toggle.setBackground(null);
             toggle.setScaleType(ImageView.ScaleType.CENTER);
-            toggle.setOnClickListener(view -> reveal(!revealed));
+            toggle.setOnClickListener(view -> { Haptics.tap(); reveal(!revealed); });
             addView(field, new FrameLayout.LayoutParams(-1, fieldHeight));
             addView(toggle, new FrameLayout.LayoutParams(dp(48), -1, Gravity.END));
             reveal(false);
@@ -743,6 +744,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             // handler changed without a reactive state (for example a new variant).
             nativeButton.setOnClickListener(v -> {
                 if (events != null) {
+                    Haptics.tap();
                     events.accept(new Event(button.bridgeId(), "click"));
                     styleButton(nativeButton, button.props(), ThemeManager.theme());
                 }
@@ -831,7 +833,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             FrameLayout surface = new BoundedFrameLayout(host.getContext(), canva.props());
             styleCanva(surface, canva.props(), ThemeManager.theme());
             if (canva.props().getOnClick() != null)
-                surface.setOnClickListener(ignored -> canva.props().getOnClick().run());
+                surface.setOnClickListener(ignored -> { Haptics.tap(); canva.props().getOnClick().run(); });
             for (Canva.Placement placement : canva.placements()) {
                 View childView = create(placement.component());
                 ViewGroup.LayoutParams requested = childView.getLayoutParams();
@@ -992,7 +994,10 @@ public final class AndroidNativeBridge implements NativeBridge {
                 cleanup.add(subscription::close);
             }
             field.setOnCheckedChangeListener((button, value) -> {
-                if (events != null && !updating.contains(checkbox.bridgeId())) events.accept(new Event(checkbox.bridgeId(), "change", value));
+                if (events != null && !updating.contains(checkbox.bridgeId())) {
+                    Haptics.tap();
+                    events.accept(new Event(checkbox.bridgeId(), "change", value));
+                }
             });
             cleanup.add(() -> field.setOnCheckedChangeListener(null));
             view = field;
@@ -1006,8 +1011,10 @@ public final class AndroidNativeBridge implements NativeBridge {
             field.setContentDescription(toggle.accessibleLabel());
             field.setChecked(Boolean.TRUE.equals(toggle.state().get()));
             field.setOnCheckedChangeListener((button, value) -> {
-                if (events != null && !updating.contains(toggle.bridgeId()))
+                if (events != null && !updating.contains(toggle.bridgeId())) {
+                    Haptics.tap();
                     events.accept(new Event(toggle.bridgeId(), "change", value));
+                }
             });
             cleanup.add(() -> field.setOnCheckedChangeListener(null));
             styleSwitch(field, toggle, ThemeManager.theme());
@@ -1039,7 +1046,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             layout.setClipChildren(false);
             layout.setClipToPadding(false);
             if (container.props().getOnClick() != null)
-                layout.setOnClickListener(v -> container.props().getOnClick().run());
+                layout.setOnClickListener(v -> { Haptics.tap(); container.props().getOnClick().run(); });
             layout.setOrientation(component instanceof Row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
             int verticalGravity = switch (container.props().getVerticalAlignment()) {
                 case TOP -> Gravity.TOP;
@@ -1127,7 +1134,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 info.setClassName(android.widget.Button.class.getName());
             }
         });
-        surface.setOnClickListener(ignored -> clickable.performClick());
+        surface.setOnClickListener(ignored -> { Haptics.tap(); clickable.performClick(); });
         return surface;
     }
     /**
@@ -2202,7 +2209,7 @@ public final class AndroidNativeBridge implements NativeBridge {
         surface.setBackgroundColor(color(props.getBgColor() == null
             ? theme.colors().background() : props.getBgColor()));
         applyLayoutPadding(surface, props);
-        if (props.getOnClick() != null) surface.setOnClickListener(ignored -> props.getOnClick().run());
+        if (props.getOnClick() != null) surface.setOnClickListener(ignored -> { Haptics.tap(); props.getOnClick().run(); });
         ViewGroup.LayoutParams params = surface.getLayoutParams();
         if (params == null) params = new ViewGroup.LayoutParams(
             props.hasFillWidth() ? -1 : dimension(props.getWidth()), dimension(props.getHeight()));

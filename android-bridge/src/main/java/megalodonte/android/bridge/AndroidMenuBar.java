@@ -40,7 +40,7 @@ public final class AndroidMenuBar {
                 android.view.MenuItem action = toolbar.getMenu().add(
                         0, id++, android.view.Menu.NONE, group.getTitle());
                 action.setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER);
-                action.setOnMenuItemClickListener(clicked -> { group.run(); return true; });
+                action.setOnMenuItemClickListener(clicked -> { megalodonte.base.Haptics.tap(); group.run(); return true; });
                 continue;
             }
             android.view.Menu destination;
@@ -55,7 +55,7 @@ public final class AndroidMenuBar {
                 item.setShowAsAction(oneGroup && command.isShowAsAction()
                         ? android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM | android.view.MenuItem.SHOW_AS_ACTION_WITH_TEXT
                         : android.view.MenuItem.SHOW_AS_ACTION_NEVER);
-                item.setOnMenuItemClickListener(clicked -> { command.run(); return true; });
+                item.setOnMenuItemClickListener(clicked -> { megalodonte.base.Haptics.tap(); command.run(); return true; });
             }
         }
         applyStyle(toolbar, bar, ThemeManager.theme());

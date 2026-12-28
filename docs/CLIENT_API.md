@@ -320,6 +320,7 @@ ordem em inglês.
 | `ListState` / `ForEachState` | Artefato portátil; `ListState` funciona como `ReadableState<List<T>>` |
 | `Ref<T>` / `Component.ref(Ref<T>)` | Holder do componente declarativo; `ref` atribui durante a composição, antes da montagem |
 | `UI.runOnUi` | `Handler` do looper principal; executa na hora se já estiver na main thread |
+| `Haptics` | Vibração breve: `onTaps(true)` em todos os toques de botão, `perform(Type)` para uma só; segue a configuração do sistema, sem permissão |
 | `Column` / `Row` | children/c_child, items estático e items reativo (`ReadableState<List<T>>`) |
 | `Input` / `InputProps` | simples, filled e outlined; label/placeholder; ícone inicial (`icon(ResourceIcon)`); ações IME; cor, borda, padding, tamanho e texto reativo |
 | `Switch` | Mesmo FQN/construtor desktop; `State<Boolean>`, descrição acessível e binding bidirecional Material |
