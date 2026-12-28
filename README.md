@@ -196,6 +196,8 @@ new Button("Delete").onClick(() -> {
 });
 ```
 
+`LONG_PRESS` is one longer vibration and `REJECT`, for errors, is two quick ones.
+
 It follows the system touch vibration setting. The library declares the `VIBRATE`
 permission, granted at install without asking the user. The host must be a
 `MegalodonteActivity`.
