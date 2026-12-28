@@ -184,8 +184,8 @@ props and behavior, is in the [client API guide](docs/CLIENT_API.md#escopo-supor
 ### New: swipe, rectangles, centered text and icon buttons
 
 - `Swipeable(content)` lets the user drag any component sideways. The content
-  follows the finger and springs back; a drag longer than `threshold(dp)`
-  (48 dp by default) runs `onSwipeLeft` or `onSwipeRight`. Taps still reach the
+  follows the finger with resistance, moving at most 1.5 times the threshold,
+  and springs back; a drag longer than `threshold(dp)` (48 dp by default) runs `onSwipeLeft` or `onSwipeRight`. Taps still reach the
   content and vertical drags still scroll the parent `Scroll`.
 - `Rectangle(width, height, ShapeProps)` is a decorative shape in dp, with the
   same fill, border and `borderRadius` options as `Square`; useful for page

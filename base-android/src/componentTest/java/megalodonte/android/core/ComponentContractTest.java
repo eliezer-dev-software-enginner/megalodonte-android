@@ -5,6 +5,7 @@ import megalodonte.base.components.Ref;
 import megalodonte.components.Button;
 import megalodonte.components.Text;
 import megalodonte.components.Switch;
+import megalodonte.components.Swipeable;
 import megalodonte.components.ResourceIcon;
 import megalodonte.components.DatePicker;
 import megalodonte.components.Image;
@@ -335,6 +336,16 @@ public final class ComponentContractTest {
         enabled.set(false);
         require(switchChanges[0] == 1,
                 "Programmatic Switch state changes must not invoke onCheckedChange");
+
+        require(Swipeable.dragOffset(0, 48) == 0, "A swipe without movement must not move the content");
+        float previousOffset = 0;
+        for (float distance : new float[] {10, 48, 200, 2000}) {
+            float offset = Swipeable.dragOffset(distance, 48);
+            require(offset > previousOffset && offset < distance && offset < 72,
+                    "The swiped content must follow the finger without leaving its place");
+            require(Swipeable.dragOffset(-distance, 48) == -offset, "Swipe displacement must be symmetric");
+            previousOffset = offset;
+        }
 
         System.out.println("Component contract tests passed");
     }
