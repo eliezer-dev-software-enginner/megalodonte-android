@@ -498,11 +498,56 @@ public final class AndroidNativeBridge implements NativeBridge {
                 ? limit : Math.min(size, limit), View.MeasureSpec.AT_MOST);
         }
     }
+    /**
+     * Plain password field with an eye button at its end, which shows and masks the text again.
+     * Fields with a Material wrapper use the toggle of the wrapper instead.
+     */
+    private final class PasswordBox extends FrameLayout {
+        private final EditText field;
+        private final android.widget.ImageButton toggle;
+        private boolean revealed;
+
+        PasswordBox(EditText field, int fieldHeight) {
+            super(field.getContext());
+            this.field = field;
+            toggle = new android.widget.ImageButton(field.getContext());
+            toggle.setBackground(null);
+            toggle.setScaleType(ImageView.ScaleType.CENTER);
+            toggle.setOnClickListener(view -> reveal(!revealed));
+            addView(field, new FrameLayout.LayoutParams(-1, fieldHeight));
+            addView(toggle, new FrameLayout.LayoutParams(dp(48), -1, Gravity.END));
+            reveal(false);
+        }
+
+        /** Shows or masks the text, keeping the cursor where it was. */
+        private void reveal(boolean value) {
+            revealed = value;
+            int start = field.getSelectionStart();
+            int end = field.getSelectionEnd();
+            field.setTransformationMethod(value
+                ? android.text.method.SingleLineTransformationMethod.getInstance()
+                : android.text.method.PasswordTransformationMethod.getInstance());
+            if (start >= 0 && end >= 0) field.setSelection(start, end);
+            toggle.setImageResource(value
+                ? com.google.android.material.R.drawable.design_ic_visibility_off
+                : com.google.android.material.R.drawable.design_ic_visibility);
+            toggle.setContentDescription(value ? "Esconder senha" : "Mostrar senha");
+        }
+
+        /** Tints the eye and keeps the text from running under it; called after the field padding is set. */
+        void style(ThemeInterface theme) {
+            toggle.setImageTintList(ColorStateList.valueOf(color(theme.colors().textSecondary())));
+            field.setPaddingRelative(field.getPaddingStart(), field.getPaddingTop(), dp(48), field.getPaddingBottom());
+        }
+    }
     /** Container supplied by the Activity; receives the root view, and its context creates every widget. */
     private final ViewGroup host;
     /** Native view of each mounted component, by bridge id; also rejects duplicate ids. */
     private final Map<String, View> views = new HashMap<>();
-    /** Inner EditText of each Input; for decorated inputs {@link #views} holds the TextInputLayout wrapper instead. */
+    /**
+     * Inner EditText of each Input; for decorated inputs {@link #views} holds the TextInputLayout wrapper
+     * instead, and for plain password inputs, the {@link PasswordBox}.
+     */
     private final Map<String, EditText> inputFields = new HashMap<>();
     /** Material wrappers of the inputs whose variant is not {@code PLAIN}. */
     private final Map<String, com.google.android.material.textfield.TextInputLayout> inputLayouts = new HashMap<>();
@@ -842,6 +887,9 @@ public final class AndroidNativeBridge implements NativeBridge {
             field.setInputType(InputType.TYPE_CLASS_TEXT | (input.password() ? InputType.TYPE_TEXT_VARIATION_PASSWORD : 0)
                 | (input.multiline() ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
             field.setSingleLine(!input.multiline());
+            // setSingleLine replaces the mask that the password input type had installed.
+            if (input.password())
+                field.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
             field.setText(input.value());
             field.setEnabled(!input.props.isDisabled());
             if (!input.props.isEditable()) field.setKeyListener(null);
@@ -880,11 +928,15 @@ public final class AndroidNativeBridge implements NativeBridge {
                 layout.setHint(input.props.getLabel());
                 layout.setPlaceholderText(input.props.getPlaceholder());
                 layout.addView(field, new com.google.android.material.textfield.TextInputLayout.LayoutParams(-1, -2));
+                if (input.password())
+                    layout.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE);
                 inputLayouts.put(input.bridgeId(), layout);
                 view = layout;
             } else {
                 field.setHint(input.props.getPlaceholder());
-                view = field;
+                // A fixed or filling height belongs to the box, so the field follows it.
+                view = input.password()
+                    ? new PasswordBox(field, input.props.getHeight() >= -1 ? -1 : -2) : field;
             }
             // Width keeps the negative sentinels (-1 fill, -2 wrap). Height -1 fills; other negative
             // values wrap, except a multiline field without min/max height, which gets 120dp so it does
@@ -2413,6 +2465,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                 ? theme.colors().border() : props.getBorderColor()), props);
             field.setBackground(shape);
         }
+        if (field.getParent() instanceof PasswordBox box) box.style(theme);
     }
 
     /**
