@@ -1132,7 +1132,7 @@ public final class AndroidNativeBridge implements NativeBridge {
     }
     /**
      * Wraps content in a surface that recognizes horizontal swipes. While dragging, the child
-     * follows the finger ({@code translationX}); on release it slides back in 180 ms. A swipe is
+     * follows the finger with resistance ({@link Swipeable#dragOffset}); on release it slides back in 180 ms. A swipe is
      * reported when the horizontal distance reaches {@code thresholdDp}, with
      * {@code performSwipe(true)} for a leftward swipe. The system touch slop separates taps and
      * vertical scrolling from a drag; once a horizontal drag starts the parents are asked not to
@@ -1195,7 +1195,7 @@ public final class AndroidNativeBridge implements NativeBridge {
                             dragging = true;
                             getParent().requestDisallowInterceptTouchEvent(true);
                         }
-                        if (dragging) child.setTranslationX(dx);
+                        if (dragging) child.setTranslationX(Swipeable.dragOffset(dx, threshold));
                         return true;
                     }
                     case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {

@@ -6,7 +6,8 @@ import megalodonte.base.components.Component;
 
 /**
  * Lets the user drag any component sideways. The content follows the finger
- * and springs back on release; a drag longer than the threshold runs
+ * with growing resistance, so it never leaves its place, and springs back on
+ * release; a drag longer than the threshold runs
  * {@link #onSwipeLeft(Runnable)} or {@link #onSwipeRight(Runnable)}.
  * Taps still reach the content, so a {@code Clickable} inside keeps working.
  *
@@ -68,6 +69,20 @@ public final class Swipeable extends Component {
      * @return minimum drag distance in dp
      */
     public int thresholdDp() { return thresholdDp; }
+
+    /**
+     * How far the content moves for a drag. It starts close to the finger and
+     * slows down, always staying under one and a half times the threshold, so a
+     * long drag does not take the content off the screen.
+     *
+     * @param distance  horizontal drag; negative to the left
+     * @param threshold swipe threshold, in the same unit as {@code distance}
+     * @return displacement of the content, in the same unit and direction
+     */
+    public static float dragOffset(float distance, float threshold) {
+        float limit = threshold * 1.5f;
+        return limit * distance / (limit + Math.abs(distance));
+    }
 
     /** Called by the renderer; {@code toLeft} is the direction of the drag.
      * Runs the matching callback, if any, after a release beyond the threshold.
