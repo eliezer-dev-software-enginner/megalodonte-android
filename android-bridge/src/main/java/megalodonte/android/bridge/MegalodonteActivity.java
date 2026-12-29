@@ -11,6 +11,7 @@ import android.os.Vibrator;
 import android.provider.Settings;
 import android.view.HapticFeedbackConstants;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import java.util.HashMap;
 import java.util.Map;
@@ -61,8 +62,9 @@ public abstract class MegalodonteActivity extends Activity {
     /**
      * Creates the host view and launches the application. The scale detector is fixed at 1.0
      * because Android already scales dp and sp by the display density; a second scale would
-     * enlarge everything twice. The host is padded by the system bar and display cutout insets so
-     * content does not slide under them (the API 30+ insets API, or the deprecated per-side
+     * enlarge everything twice. The host is padded by the system bar, display cutout and keyboard
+     * insets so content does not slide under them: with the keyboard open the screen gets shorter,
+     * and a {@code Scroll} brings the focused field back into view (the API 30+ insets API, or the deprecated per-side
      * getters below it). Values saved by {@link #onSaveInstanceState} are passed back to the
      * runtime so screens can restore their state.
      *
@@ -71,10 +73,12 @@ public abstract class MegalodonteActivity extends Activity {
     @Override public final void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         megalodonte.base.scale.ScaleProvider.setDetector(() -> 1.0);
+        resizeForKeyboard();
         FrameLayout host = new FrameLayout(this);
         host.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                        | WindowInsets.Type.ime());
                 view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
             } else {
                 view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
@@ -93,6 +97,17 @@ public abstract class MegalodonteActivity extends Activity {
         Haptics.attach(haptics);
         application = MegalodonteApp.launch(new AndroidNativeBridge(host), restored, this::main);
         application.onBackAvailabilityChanged(this::setRouterBackEnabled);
+    }
+
+    /**
+     * Asks for the keyboard insets, unless the application chose another mode in its manifest.
+     * Without this, Android may slide the whole window instead of reporting the keyboard.
+     */
+    @SuppressWarnings("deprecation")
+    private void resizeForKeyboard() {
+        int mode = getWindow().getAttributes().softInputMode;
+        if ((mode & WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST) == WindowManager.LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED)
+            getWindow().setSoftInputMode(mode | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     }
 
     /**
