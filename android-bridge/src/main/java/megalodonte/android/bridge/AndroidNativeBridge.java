@@ -27,6 +27,7 @@ import android.app.DatePickerDialog;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.Editable;
 import android.text.InputType;
@@ -1626,6 +1627,27 @@ public final class AndroidNativeBridge implements NativeBridge {
         });
     }
     /**
+     * Shows {@code text} in a field, with the cursor at its end. Only the part that differs is
+     * replaced: {@code setText} would restart the keyboard connection, and the keys typed until it
+     * comes back would be lost, which happens when a mask rewrites the text at every key.
+     *
+     * @param field native field
+     * @param text  text to show
+     */
+    private static void replaceText(EditText field, String text) {
+        Editable current = field.getText();
+        int length = current.length();
+        if (TextUtils.equals(current, text)) return;
+        int start = 0;
+        int limit = Math.min(length, text.length());
+        while (start < limit && current.charAt(start) == text.charAt(start)) start++;
+        int end = 0;
+        while (end < limit - start && current.charAt(length - 1 - end) == text.charAt(text.length() - 1 - end)) end++;
+        current.replace(start, length - end, text, start, text.length() - end);
+        field.setSelection(field.length());
+    }
+
+    /**
      * Writes a runtime value into a mounted native control. Supported pairs: Input with a
      * {@code String} (skipped when equal, so the cursor is not reset while typing, otherwise the
      * cursor goes to the end); Checkbox and Switch with a {@code Boolean} ({@code null} is false);
@@ -1649,7 +1671,7 @@ public final class AndroidNativeBridge implements NativeBridge {
             if (component instanceof Input && value instanceof String text) {
                 EditText field = inputFields.get(id);
                 if (field == null) throw new IllegalStateException("Mounted Input has no native field: " + id);
-                if (!field.getText().toString().equals(text)) { field.setText(text); field.setSelection(text.length()); }
+                replaceText(field, text);
             } else if (component instanceof Checkbox && (value == null || value instanceof Boolean))
                 ((CheckBox) view).setChecked(Boolean.TRUE.equals(value));
             else if (component instanceof Switch && (value == null || value instanceof Boolean))
